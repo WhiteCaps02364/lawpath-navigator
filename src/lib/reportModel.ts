@@ -59,7 +59,17 @@ export interface ReportModel {
   addendum: { needed: string; flags: string[]; text: string };
   agenda: string[];
   actionPlan: ActionGroup[];
+  guidance: ReportGuidance;
 }
+
+export interface GuidanceBlock { heading: string; paragraphs: string[] }
+export interface ReportGuidance {
+  timeline: { title: string; body: string };
+  testStrategy: { body: string; jdNextSchools: string[] };
+  recommender: string[];
+  strengthen: GuidanceBlock[] | null; // only for Needs Preparation
+}
+
 
 const NP = 'Not provided';
 const v = (x: unknown) => (x === undefined || x === null || String(x).trim() === '' ? NP : String(x).trim());
@@ -67,6 +77,67 @@ const v = (x: unknown) => (x === undefined || x === null || String(x).trim() ===
 function firstSentence(t: string): string {
   const m = t.match(/^.*?[.!?](?=\s|$)/);
   return (m ? m[0] : t).trim();
+}
+
+const practiceAreaSubjects: Record<string, string> = {
+  'Litigation': 'political science, philosophy, rhetoric, or constitutional law courses',
+  'Corporate': 'business, economics, finance, or accounting courses',
+  'Public Interest': 'sociology, public policy, social work, or human rights courses',
+  'Criminal': 'criminal justice, sociology, psychology, or constitutional law courses',
+  'IP': 'STEM, engineering, computer science, or intellectual property courses',
+  'Unsure': 'humanities, social sciences, or writing-intensive courses',
+};
+const practiceAreaLegalWork: Record<string, string> = {
+  'Litigation': 'Given your interest in litigation, consider paralegal roles at litigation firms, public defender offices, or court clerk positions. These roles will expose you directly to the kind of work you want to do.',
+  'Corporate': 'Given your interest in corporate law, structured paralegal programs at major law firms are worth pursuing. Firms like Cravath, Skadden, and Sullivan & Cromwell run programs specifically for college graduates planning to attend law school.',
+  'Public Interest': 'Given your interest in public interest law, consider roles at legal aid organizations, the ACLU, NAACP Legal Defense Fund, public defender offices, or government legal departments. AmeriCorps Legal programs are also a strong pathway.',
+  'Criminal': 'Given your interest in criminal law, public defender investigator or paralegal roles and district attorney office positions provide direct exposure to criminal procedure and case strategy.',
+  'IP': 'Given your interest in intellectual property, patent agent assistant or IP paralegal roles — particularly for students with STEM backgrounds — are a strong fit.',
+  'Unsure': 'Since you are still exploring practice areas, any structured paralegal or legal assistant role will provide meaningful exposure. The goal at this stage is direct contact with legal work — the specialization can come later.',
+};
+function formatList(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+const plain = (t: string) => t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/⚠️\s*/g, '').trim();
+
+export function buildGuidance(sd: StudentData, r: ScoringResult, now: Date = new Date()): ReportGuidance {
+  const areas = sd.practiceAreaInterest ?? [];
+  const specific = areas.filter(a => a !== 'Unsure');
+  const uni = sd.undergraduateInstitution?.trim() || 'your undergraduate institution';
+  let opening = r.recommenderGuidance ?? '';
+  if (r.recommenderStudentType === 'current') {
+    opening = opening.replace(/You are currently enrolled[^.]*\./, `You are currently enrolled at ${uni} — this is the best time to secure strong academic letters.`);
+  }
+  const recommender = opening.split('\n').map(plain).filter(Boolean);
+  if (specific.length) recommender.push(`Given your interest in ${formatList(specific)}, consider approaching professors in ${practiceAreaSubjects[specific[0]]} who can speak directly to your analytical and writing abilities.`);
+
+  let strengthen: GuidanceBlock[] | null = null;
+  if (r.readinessLevel === 'Needs Preparation') {
+    const graduated = sd.currentYear === 'Alumni / Recent Graduate' || sd.currentYear === 'Graduate Student';
+    const yearsToGrad = sd.graduationYear - now.getFullYear();
+    const primary = specific[0] ?? 'Unsure';
+    const work = [
+      'Applicants with direct legal experience consistently produce stronger applications. A paralegal or legal assistant role does three things for you: it demonstrates genuine commitment to a legal career, it gives you specific, credible material for your personal statement, and it signals to admissions committees that you understand what you are getting into.',
+      practiceAreaLegalWork[primary],
+    ];
+    if (graduated) work.push('For applicants who have already graduated, legal work experience carries even more weight — it becomes the primary signal that you have used your time intentionally and are genuinely committed to a legal career.');
+    strengthen = [{ heading: 'Get Legal Work Experience', paragraphs: work }];
+    if (!graduated && yearsToGrad >= 2) {
+      strengthen.push({ heading: 'Use the Time to Raise Your GPA', paragraphs: [`With ${yearsToGrad * 2} semesters remaining before graduation, you have a real opportunity to improve your academic record. Law schools look at GPA trends — a strong finish can meaningfully offset a weaker start. Focus on your most rigorous courses, seek academic support where needed, and let your upward trajectory tell part of your story.`] });
+    } else if (!graduated) {
+      strengthen.push({ heading: 'Finish Strong', paragraphs: ["You don't have enough time remaining to dramatically change your GPA, but a strong final year still matters. Law schools notice upward trends. Focus on performing well in your remaining courses, and let your personal statement address your academic trajectory directly."] });
+    }
+    strengthen.push({ heading: 'Invest in Your Admissions Test Preparation', paragraphs: ['A strong test score can partially offset a lower GPA. Use your remaining time to prepare thoroughly. JD-Next is worth considering — it allows you to demonstrate law school readiness through structured coursework rather than a single timed exam, and a strong score can serve as a compelling addendum even at schools that require the LSAT.'] });
+  }
+
+  return {
+    timeline: { title: r.timelineRecommendation, body: r.timelineRationale },
+    testStrategy: { body: r.testRecommendation, jdNextSchools: r.jdNextSchools ?? [] },
+    recommender,
+    strengthen,
+  };
 }
 
 export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = new Date()): ReportModel {
@@ -209,6 +280,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
     strengths, toDiscuss, rows, preferredStates, ownWords, recommenders,
     addendum: { needed: v(sd.addendumNeeded), flags, text: sd.addendumText?.trim() || '' },
     agenda, actionPlan,
+    guidance: buildGuidance(sd, r, now),
   };
 }
 

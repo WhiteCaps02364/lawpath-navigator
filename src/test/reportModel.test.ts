@@ -42,3 +42,20 @@ describe('report model', () => {
     expect(m.recommenders[2]).toEqual({ name: 'Not provided', relationship: 'Not provided', strength: 'Not provided' });
   });
 });
+
+describe('report guidance sections', () => {
+  it('always includes timeline, test strategy and recommender strategy', () => {
+    const m = buildReportModel(base, calculateScores(base));
+    expect(m.guidance.timeline.title.length).toBeGreaterThan(0);
+    expect(m.guidance.testStrategy.body.length).toBeGreaterThan(0);
+    expect(m.guidance.recommender.length).toBeGreaterThan(0);
+  });
+  it('shows "How to Strengthen" only for Needs Preparation, without GPA-raising advice for a student graduating within a year', () => {
+    const r = calculateScores(base);
+    const np = buildReportModel(base, { ...r, readinessLevel: 'Needs Preparation' }, new Date('2026-12-11'));
+    expect(np.guidance.strengthen).not.toBeNull();
+    expect(np.guidance.strengthen!.some(b => /Raise Your GPA/.test(b.heading))).toBe(false);
+    const hi = buildReportModel(base, { ...r, readinessLevel: 'High' });
+    expect(hi.guidance.strengthen).toBeNull();
+  });
+});

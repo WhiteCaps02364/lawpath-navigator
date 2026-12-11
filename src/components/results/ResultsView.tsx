@@ -221,6 +221,43 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
           </p>
         </Card>
 
+        {/* Timeline + Test Strategy */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <Card>
+            <H2>Timeline</H2>
+            <p className="font-semibold text-sm">{m.guidance.timeline.title}</p>
+            <p className="text-sm text-[#4B5563] mt-1">{m.guidance.timeline.body}</p>
+          </Card>
+          <Card>
+            <H2>Test Strategy</H2>
+            <p className="text-sm text-[#4B5563]">{m.guidance.testStrategy.body}</p>
+            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
+              <p className="text-sm mt-2"><span className="font-semibold">Schools accepting JD-Next:</span> {m.guidance.testStrategy.jdNextSchools.join(', ')}</p>
+            )}
+          </Card>
+        </div>
+
+        {/* Recommender Strategy */}
+        <Card>
+          <H2>Recommender Strategy</H2>
+          <div className="space-y-2 text-sm text-[#4B5563]">{m.guidance.recommender.map((t, i) => <p key={i}>{t}</p>)}</div>
+        </Card>
+
+        {/* How to Strengthen (Needs Preparation only) */}
+        {m.guidance.strengthen && (
+          <Card>
+            <H2>How to Strengthen Your Application Before You Apply</H2>
+            <div className="space-y-3">
+              {m.guidance.strengthen.map(b => (
+                <div key={b.heading}>
+                  <p className="font-semibold text-sm" style={{ color: TEAL }}>{b.heading}</p>
+                  {b.paragraphs.map((t, i) => <p key={i} className="text-sm text-[#4B5563] mt-1">{t}</p>)}
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
         {/* In your own words */}
         <Card>
           <H2>In Your Own Words</H2>

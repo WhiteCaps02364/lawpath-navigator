@@ -131,6 +131,40 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
           <Text style={{ fontSize: 7, marginTop: 3 }}>Testing resources: <Link src={JD_NEXT_URL} style={s.link}>Register for JD-Next</Link> · <Link src={LSAT_URL} style={s.link}>Register for the LSAT</Link></Text>
         </View>
 
+        {/* Timeline + Test Strategy */}
+        <View wrap={false} style={[s.row, { gap: 6 }]}>
+          <View style={[s.box, { flex: 1 }]}>
+            <Text style={s.h2}>Timeline</Text>
+            <Text style={s.bold}>{m.guidance.timeline.title}</Text>
+            <Text style={{ marginTop: 2 }}>{m.guidance.timeline.body}</Text>
+          </View>
+          <View style={[s.box, { flex: 1 }]}>
+            <Text style={s.h2}>Test Strategy</Text>
+            <Text>{m.guidance.testStrategy.body}</Text>
+            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
+              <Text style={{ marginTop: 2 }}><Text style={s.bold}>Schools accepting JD-Next: </Text>{m.guidance.testStrategy.jdNextSchools.join(', ')}</Text>
+            )}
+          </View>
+        </View>
+
+        {/* Recommender Strategy */}
+        <View wrap={false} style={s.box}>
+          <Text style={s.h2}>Recommender Strategy</Text>
+          {m.guidance.recommender.map((t, i) => <Text key={i} style={{ marginBottom: 2 }}>{t}</Text>)}
+        </View>
+
+        {m.guidance.strengthen && (
+          <View wrap={false} style={s.box}>
+            <Text style={s.h2}>How to Strengthen Your Application Before You Apply</Text>
+            {m.guidance.strengthen.map(b => (
+              <View key={b.heading} style={{ marginBottom: 3 }}>
+                <Text style={[s.bold, { color: TEAL }]}>{b.heading}</Text>
+                {b.paragraphs.map((t, i) => <Text key={i} style={{ marginTop: 1 }}>{t}</Text>)}
+              </View>
+            ))}
+          </View>
+        )}
+
         {/* In your own words */}
         <View wrap={false} style={s.box}>
           <Text style={s.h2}>In Your Own Words</Text>
