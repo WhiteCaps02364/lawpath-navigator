@@ -66,3 +66,21 @@ describe('shared meeting agenda', () => {
     for (const a of m.agenda) expect(a).not.toMatch(/\bI('d| want| need)\b/);
   });
 });
+
+describe('schools that place graduates in preferred states', () => {
+  it('lists unselected schools only, ranked by in-state share, at most 5 per state', () => {
+    const m = buildReportModel(base, calculateScores(base));
+    const rows = m.placement!.rows;
+    for (const st of ['New Mexico', 'Colorado']) {
+      const sub = rows.filter(r => r.state === st);
+      expect(sub.length).toBeLessThanOrEqual(5);
+      for (let i = 1; i < sub.length; i++) expect(sub[i - 1].share).toBeGreaterThanOrEqual(sub[i].share);
+    }
+    expect(rows.some(r => /New Mexico, The University of/.test(r.school))).toBe(false); // unm is selected
+    expect(rows.some(r => r.school === 'Colorado, University of')).toBe(true);
+  });
+  it('is hidden when no preferred states are chosen', () => {
+    const sd = { ...base, firstChoiceState: 'No preference', secondChoiceState: undefined };
+    expect(buildReportModel(sd, calculateScores(sd)).placement).toBeNull();
+  });
+});

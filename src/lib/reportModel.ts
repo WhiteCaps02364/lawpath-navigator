@@ -2,6 +2,8 @@
 // student's inputs and the existing ScoringResult into the sections the report
 // shows on screen and in the PDF. It does not change any scoring.
 import { LawSchool, ScoringResult, StudentData } from '@/types/intake';
+import { abaEmployment } from '@/data/abaEmployment';
+import { lawSchools } from '@/data/lawSchools';
 
 // Update each year when the newest ABA 509 admission and employment data is loaded into src/data/lawSchools.ts.
 export const ABA_DATA_YEAR = '2025';
@@ -60,6 +62,7 @@ export interface ReportModel {
   agenda: string[];
   actionPlan: ActionGroup[];
   guidance: ReportGuidance;
+  placement: { states: string[]; rows: PlacementRow[]; statesWithoutRows: string[]; dataYear: string } | null;
 }
 
 export interface GuidanceBlock { heading: string; paragraphs: string[] }
@@ -101,6 +104,55 @@ function formatList(items: string[]): string {
   return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
 }
 const plain = (t: string) => t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/⚠️\s*/g, '').trim();
+
+// ABA Employment Summary school name for each built-in school (admissions medians and JD-Next status live in lawSchools).
+export const ABA_NAME_BY_ID: Record<string, string> = {
+  yale: 'Yale University', stanford: 'Stanford University', harvard: 'Harvard University', columbia: 'Columbia University',
+  chicago: 'Chicago, The University of', nyu: 'New York University', penn: 'Pennsylvania, University of',
+  virginia: 'Virginia, University of', michigan: 'Michigan, University of', duke: 'Duke University',
+  georgetown: 'Georgetown University', texas: 'Texas, University of', ucla: 'California-Los Angeles, University of',
+  vanderbilt: 'Vanderbilt University', washu: 'Washington University (St. Louis)', bu: 'Boston University',
+  gwu: 'George Washington University, The', asu: 'Arizona State University', smu: 'Southern Methodist University',
+  ufl: 'Florida, University of', unm: 'New Mexico, The University of',
+};
+
+export interface PlacementRow {
+  state: string; school: string; employedInState: number; employedTotal: number; share: number;
+  gpaMedian: number | null; lsatMedian: number | null; testTag: 'JD-Next Accepted' | 'LSAT Required' | null;
+}
+export const PLACEMENT_INTRO = 'Based on ABA 509 employment data, these schools place graduates in your preferred states and are not on your current list. This is a reference list, not a recommendation or a prediction.';
+
+export function joinStates(states: string[], conj = 'or'): string {
+  if (states.length <= 1) return states[0] ?? '';
+  return `${states.slice(0, -1).join(', ')} ${conj} ${states[states.length - 1]}`;
+}
+
+// Up to `perState` schools not on the student's list, ranked by share of employed graduates in each state.
+// The ABA file lists only each school's three largest employment states, so a school appears for a state only when it is one of those.
+export function buildPlacementByState(preferred: string[], selectedIds: string[], perState = 5): PlacementRow[] {
+  const selectedAba = new Set(selectedIds.map(id => ABA_NAME_BY_ID[id]).filter(Boolean));
+  const idByAba = Object.fromEntries(Object.entries(ABA_NAME_BY_ID).map(([id, n]) => [n, id]));
+  const rows: PlacementRow[] = [];
+  for (const state of preferred) {
+    const matches = abaEmployment.schools
+      .filter(sc => !selectedAba.has(sc.abaName) && sc.employed > 0)
+      .map(sc => ({ sc, hit: sc.topStates.find(t => t.state.toLowerCase() === state.toLowerCase()) }))
+      .filter(x => x.hit)
+      .map(({ sc, hit }) => {
+        const known = lawSchools.find(l => l.id === idByAba[sc.abaName]);
+        return {
+          state, school: known?.name ?? sc.abaName, employedInState: hit!.employed, employedTotal: sc.employed,
+          share: hit!.employed / sc.employed,
+          gpaMedian: known ? known.gpa50 : null, lsatMedian: known ? known.lsat50 : null,
+          testTag: known ? (known.acceptsJDNext ? 'JD-Next Accepted' : 'LSAT Required') : null,
+        } as PlacementRow;
+      })
+      .sort((a, b) => b.share - a.share)
+      .slice(0, perState);
+    rows.push(...matches);
+  }
+  return rows;
+}
 
 export function buildGuidance(sd: StudentData, r: ScoringResult, now: Date = new Date()): ReportGuidance {
   const areas = sd.practiceAreaInterest ?? [];
@@ -200,7 +252,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (recs.length - named.length > 0) toDiscuss.push(`${recs.length - named.length} recommender slot(s) left blank.`);
   if (flags.length) toDiscuss.push(`Academic history noted: ${flags.join(', ')}.`);
   if (sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') toDiscuss.push(`Addendum: ${sd.addendumNeeded === 'Yes' ? 'student plans to include one' : 'student is unsure whether one is needed'}.`);
-  if (preferredStates.length && schools.length && !schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) toDiscuss.push('None of the selected schools place most graduates in a preferred region.');
+  if (preferredStates.length && schools.length && !schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) toDiscuss.push(`None of the selected schools place most graduates in a preferred region — see schools that place graduates in ${joinStates(preferredStates)}.`);
   if ((sd.personalStatementThemes ?? '').trim().length < 20) toDiscuss.push('Personal statement themes are not yet developed.');
   if (r.unmatchedSchools?.length) toDiscuss.push(`No ABA 509 data on file for: ${r.unmatchedSchools.join(', ')}.`);
   if (toDiscuss.length === 0) toDiscuss.push('No specific flags from the intake — use the meeting to confirm goals and timing.');
@@ -281,6 +333,11 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
     addendum: { needed: v(sd.addendumNeeded), flags, text: sd.addendumText?.trim() || '' },
     agenda, actionPlan,
     guidance: buildGuidance(sd, r, now),
+    placement: (() => {
+      if (!preferredStates.length) return null;
+      const rows = buildPlacementByState(preferredStates, sd.selectedSchools ?? []);
+      return { states: preferredStates, rows, statesWithoutRows: preferredStates.filter(st => !rows.some(x => x.state === st)), dataYear: abaEmployment.year };
+    })(),
   };
 }
 

@@ -1,5 +1,5 @@
 import { Document, Page, View, Text, Image, Link, StyleSheet } from '@react-pdf/renderer';
-import { ReportModel, ComparisonRow, pct, GPA_SCALE, LSAT_SCALE, REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL } from '@/lib/reportModel';
+import { ReportModel, ComparisonRow, pct, GPA_SCALE, LSAT_SCALE, REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL, ABA_EMPLOYMENT_URL, PLACEMENT_INTRO, joinStates } from '@/lib/reportModel';
 
 const TEAL = '#026062';
 const TINT = '#CCD9D9';
@@ -130,6 +130,37 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
           <Text style={{ fontSize: 6.5, color: MUTED, marginTop: 3 }}>Legend: shaded band = 25th–75th percentile · line = median · gold diamond = you.</Text>
           <Text style={{ fontSize: 7, marginTop: 3 }}>Testing resources: <Link src={JD_NEXT_URL} style={s.link}>Register for JD-Next</Link> · <Link src={LSAT_URL} style={s.link}>Register for the LSAT</Link></Text>
         </View>
+
+        {m.placement && (
+          <View wrap={false} style={s.box}>
+            <Text style={s.h2}>Schools That Place Graduates in {joinStates(m.placement.states)}</Text>
+            <Text>{PLACEMENT_INTRO}</Text>
+            <Link src={ABA_EMPLOYMENT_URL} style={[s.link, { marginTop: 2 }]}>View the full ABA employment outcomes data</Link>
+            {m.placement.rows.length === 0 ? (
+              <Text style={{ marginTop: 3 }}>No schools outside your list report {joinStates(m.placement.states)} among their three largest employment states.</Text>
+            ) : (
+              <View style={{ marginTop: 3 }}>
+                <View style={[s.row, { borderBottomWidth: 0.75, borderBottomColor: TEAL, paddingBottom: 2 }]}>
+                  {[['State', 70], ['School', 170], ['Graduates employed in state', 110], ['GPA median', 55], ['LSAT median', 55], ['Test', 80]].map(([h, w]) => (
+                    <Text key={h as string} style={[s.label, { width: w as number }]}>{h}</Text>
+                  ))}
+                </View>
+                {m.placement.rows.map(p => (
+                  <View key={p.state + p.school} style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: TINT, paddingVertical: 1.5 }]}>
+                    <Text style={{ width: 70 }}>{p.state}</Text>
+                    <Text style={{ width: 170 }}>{p.school}</Text>
+                    <Text style={{ width: 110 }}>{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</Text>
+                    <Text style={{ width: 55 }}>{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</Text>
+                    <Text style={{ width: 55 }}>{p.lsatMedian ?? 'Not on file'}</Text>
+                    <Text style={{ width: 80 }}>{p.testTag ?? 'Not on file'}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {m.placement.rows.length > 0 && m.placement.statesWithoutRows.map(st => <Text style={{ marginTop: 2 }} key={st}>No other schools list {st} among their three largest employment states.</Text>)}
+            <Text style={{ fontSize: 6.3, color: MUTED, marginTop: 2 }}>Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</Text>
+          </View>
+        )}
 
         {/* Timeline + Test Strategy */}
         <View wrap={false} style={[s.row, { gap: 6 }]}>

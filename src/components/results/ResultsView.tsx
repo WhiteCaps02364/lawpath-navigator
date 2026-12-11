@@ -5,7 +5,7 @@ import { ShareWithAdvisor } from '@/components/results/ShareWithAdvisor';
 import { supabase } from '@/integrations/supabase/client';
 import {
   buildReportModel, ComparisonRow, pct, GPA_SCALE, LSAT_SCALE,
-  REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL,
+  REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL, ABA_EMPLOYMENT_URL, PLACEMENT_INTRO, joinStates,
 } from '@/lib/reportModel';
 
 const jdnLogo = jdnLogoAsset.url;
@@ -220,6 +220,47 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
             <a href={LSAT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>Register for the LSAT</a>
           </p>
         </Card>
+
+        {/* Schools that place graduates in the preferred states */}
+        {m.placement && (
+          <Card>
+            <H2>Schools That Place Graduates in {joinStates(m.placement.states)}</H2>
+            <p className="text-sm text-[#4B5563]">{PLACEMENT_INTRO}</p>
+            <p className="text-sm mt-1"><a href={ABA_EMPLOYMENT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>View the full ABA employment outcomes data</a></p>
+            {m.placement.rows.length === 0 ? (
+              <p className="text-sm mt-3">No schools outside your list report {joinStates(m.placement.states)} among their three largest employment states.</p>
+            ) : (
+              <div className="overflow-x-auto mt-3">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
+                      <th className="pb-1 pr-3 font-medium">State</th>
+                      <th className="pb-1 pr-3 font-medium">School</th>
+                      <th className="pb-1 pr-3 font-medium">Graduates employed in state</th>
+                      <th className="pb-1 pr-3 font-medium">GPA median</th>
+                      <th className="pb-1 pr-3 font-medium">LSAT median</th>
+                      <th className="pb-1 font-medium">Test</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {m.placement.rows.map(p => (
+                      <tr key={p.state + p.school} className="border-t border-[#CCD9D9]">
+                        <td className="py-1.5 pr-3">{p.state}</td>
+                        <td className="py-1.5 pr-3">{p.school}</td>
+                        <td className="py-1.5 pr-3">{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</td>
+                        <td className="py-1.5 pr-3">{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</td>
+                        <td className="py-1.5 pr-3">{p.lsatMedian ?? 'Not on file'}</td>
+                        <td className="py-1.5">{p.testTag ?? 'Not on file'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {m.placement.rows.length > 0 && m.placement.statesWithoutRows.map(st => <p className="text-sm mt-2" key={st}>No other schools list {st} among their three largest employment states.</p>)}
+            <p className="text-xs text-[#4B5563] mt-2">Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</p>
+          </Card>
+        )}
 
         {/* Timeline + Test Strategy */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
