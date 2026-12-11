@@ -189,7 +189,7 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
         {/* Agenda + Action plan */}
         <View wrap={false} style={[s.row, { gap: 6 }]}>
           <View style={[s.box, { flex: 1 }]}>
-            <Text style={s.h2}>Meeting Agenda</Text>
+            <Text style={s.h2}>Your Meeting Agenda</Text>
             {m.agenda.map((a, i) => <Text key={i} style={{ marginBottom: 2 }}>{i + 1}. {a}</Text>)}
           </View>
           <View style={[s.box, { flex: 1.4 }]}>

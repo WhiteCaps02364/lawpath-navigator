@@ -291,7 +291,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
         {/* Agenda + Action plan */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
           <Card className="md:col-span-2">
-            <H2>Meeting Agenda</H2>
+            <H2>Your Meeting Agenda</H2>
             <ol className="list-decimal pl-5 space-y-1.5 text-sm">{m.agenda.map((a, i) => <li key={i}>{a}</li>)}</ol>
           </Card>
           <Card className="md:col-span-3">

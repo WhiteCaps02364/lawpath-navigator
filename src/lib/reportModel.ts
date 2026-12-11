@@ -231,20 +231,20 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
     };
   });
 
-  // Meeting agenda in the student's voice (4–5 items)
+  // "Your Meeting Agenda" (4–5 items), addressed to the student, shared by student and advisor
   const agenda: string[] = [];
-  if (!sd.lsatScore && !sd.greScore && !sd.jdNextScore) agenda.push('I want to decide between JD-Next and the LSAT for the schools on my list.');
-  else if (belowLsat25) agenda.push(`I'd like to talk through whether to retake the LSAT, since my score is below the 25th percentile at ${belowLsat25} of my schools.`);
-  if (belowGpa25 > 0) agenda.push(`I'd like to review my school list — my GPA is below the 25th percentile at ${belowGpa25} of ${schools.length} schools.`);
-  if (!hasProfessor) agenda.push('I need help figuring out which professor to ask for a recommendation.');
-  if (flags.length || sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') agenda.push('I want to discuss whether and how to write an addendum about my academic history.');
-  if ((sd.whyLawSchool ?? '').trim().length < 80 || (sd.practiceAreaInterest ?? []).includes('Unsure')) agenda.push("I'd like to talk through my career goals and why I want to go to law school.");
-  if ((sd.personalStatementThemes ?? '').trim().length < 20) agenda.push("I'd like help choosing themes for my personal statement.");
+  if (!sd.lsatScore && !sd.greScore && !sd.jdNextScore) agenda.push('Compare JD-Next and the LSAT for the schools on your list and choose a testing path with your advisor.');
+  else if (belowLsat25) agenda.push(`Review your LSAT against the published ranges and decide with your advisor whether to retake — your score is below the 25th percentile at ${belowLsat25} of your schools.`);
+  if (belowGpa25 > 0) agenda.push(`Review your school list with your advisor — your GPA is below the published 25th percentile at ${belowGpa25} of ${schools.length} schools.`);
+  if (!hasProfessor) agenda.push('Identify a professor who can write an academic recommendation and plan how to ask.');
+  if (flags.length || sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') agenda.push('Decide with your advisor whether to write an addendum about your academic history, and how to frame it.');
+  if ((sd.whyLawSchool ?? '').trim().length < 80 || (sd.practiceAreaInterest ?? []).includes('Unsure')) agenda.push('Talk through your career goals and why you want to go to law school.');
+  if ((sd.personalStatementThemes ?? '').trim().length < 20) agenda.push('Choose themes for your personal statement with your advisor.');
   const fillers = [
-    `I want to confirm my timeline for applying ${sd.applicationTimingIntent === 'Not sure' ? '— I\'m not sure which cycle yet' : `(${(sd.applicationTimingIntent ?? '').toLowerCase()})`}.`,
-    'I want to plan my personal statement around my strongest experiences.',
-    "I'd like to go over where each school's graduates tend to practice.",
-    'I want to agree on next steps before our next meeting.',
+    `Confirm your application timeline ${sd.applicationTimingIntent === 'Not sure' ? '— including which cycle to apply in' : `(${(sd.applicationTimingIntent ?? '').toLowerCase()})`}.`,
+    'Plan your personal statement around your strongest experiences.',
+    "Go over where each school's graduates tend to practice.",
+    'Agree on next steps before your next meeting.',
   ];
   for (const f of fillers) { if (agenda.length >= 4) break; if (!agenda.includes(f)) agenda.push(f); }
   agenda.splice(5);

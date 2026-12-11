@@ -27,8 +27,8 @@ const cards = [
     tip: 'If you see the red flag, make this agenda item one. The single most common and avoidable application weakness is weak recommenders. This is where your relationship with the student matters most.',
   },
   {
-    title: 'Your Suggested Meeting Agenda — Auto-Generated for Every Student',
-    body: 'The engine generates 4–5 meeting agenda items for every student based on their specific report flags. These appear only in your dashboard view, not in the student\'s copy of the report.',
+    title: 'Your Meeting Agenda — Shared With Every Student',
+    body: 'The engine generates 4–5 meeting agenda items for every student based on their specific report flags. The student and you see the same agenda in the same report — only your Advisor Notes are private.',
     tip: "You don't have to follow the agenda exactly — but it's a useful starting point that ensures you address the highest-priority items first. Most advising meetings run short on time; the agenda helps you spend it well.",
   },
 ];

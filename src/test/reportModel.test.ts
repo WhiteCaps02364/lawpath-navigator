@@ -59,3 +59,10 @@ describe('report guidance sections', () => {
     expect(hi.guidance.strengthen).toBeNull();
   });
 });
+
+describe('shared meeting agenda', () => {
+  it('addresses the student directly, not in the first person', () => {
+    const m = buildReportModel(base, calculateScores(base));
+    for (const a of m.agenda) expect(a).not.toMatch(/\bI('d| want| need)\b/);
+  });
+});

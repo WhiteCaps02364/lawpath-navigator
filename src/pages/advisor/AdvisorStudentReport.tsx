@@ -4,14 +4,13 @@ import { ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ScoringResult, StudentData } from '@/types/intake';
 import { ResultsView } from '@/components/results/ResultsView';
-import { Textarea } from '@/components/ui/textarea';
+import { AdvisorNotes } from '@/components/advisor/AdvisorNotes';
 
 export default function AdvisorStudentReport() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [sd, setSd] = useState<StudentData | null>(null);
   const [r, setR] = useState<ScoringResult | null>(null);
-  const [notes, setNotes] = useState('');
 
   useEffect(() => {
     if (!id) return;
@@ -36,13 +35,7 @@ export default function AdvisorStudentReport() {
         <ArrowLeft className="w-4 h-4" /> Back to students
       </button>
       <ResultsView results={r} studentData={sd} onStartOver={() => navigate('/advisor-dashboard')} />
-      <div className="max-w-3xl mx-auto px-4 pb-16 space-y-6">
-        <div className="border rounded-xl bg-white p-6">
-          <h3 className="text-xl font-heading font-bold text-[#026062] mb-3">Advisor Notes</h3>
-          <p className="text-xs text-muted-foreground mb-2">Private — never visible to the student.</p>
-          <Textarea value={notes} onChange={e => setNotes(e.target.value)} rows={6} placeholder="Add private notes for this advising relationship…" />
-        </div>
-      </div>
+      <AdvisorNotes />
     </div>
   );
 }
