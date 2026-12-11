@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+import { buildReportModel } from '@/lib/reportModel';
+import { calculateScores } from '@/lib/scoringEngine';
+import { StudentData } from '@/types/intake';
+
+const base: StudentData = {
+  firstName: 'Jordan', lastName: 'Rivera', schoolEmail: 'j@unm.edu', personalEmail: '',
+  undergraduateInstitution: 'University of New Mexico', graduationYear: 2027, lawSchoolOptIn: false,
+  cumulativeGPA: 3.2, majorGPA: 3.4, majors: 'Political Science', minors: '', currentYear: 'Senior',
+  hasGraduateDegree: false, lsatScore: 165, testStatus: 'Taken', testComfortLevel: 'Neutral',
+  whyLawSchool: 'I want to work in civil rights litigation to protect voting rights in my community.',
+  practiceAreaInterest: ['Litigation', 'Public Interest'], geographicPreference: 'No preference',
+  geographicStrength: 'Preferred but flexible', firstChoiceState: 'New Mexico', secondChoiceState: 'Colorado',
+  intendedStartYear: 2028, applicationTimingIntent: 'Next cycle',
+  recommenders: [
+    { name: 'Dr. Lee', relationship: 'Professor', context: '', strength: 'Very strong' },
+    { name: 'Sam Ortiz', relationship: 'Employer', context: '', strength: 'Average' },
+    { name: '', relationship: 'Other', context: '', strength: 'Unsure' },
+  ],
+  relevantExperiences: 'Legal aid volunteer', personalStatementThemes: 'Growing up near the border',
+  riskFlags: ['Low early GPA'], addendumNeeded: 'Yes',
+  selectedSchools: ['harvard', 'stanford', 'nyu', 'unm', 'asu'],
+};
+
+describe('report model', () => {
+  const m = buildReportModel(base, calculateScores(base));
+  it('counts schools below the GPA and LSAT 25th percentile', () => {
+    expect(m.schoolSummary.total).toBe(4);
+    expect(m.schoolSummary.belowGpa25).toBe(4);
+    expect(m.schoolSummary.belowLsat25).toBe(3);
+    expect(m.schoolSummary.jdNextAccepted).toBe(1);
+  });
+  it('lists schools with no ABA data instead of dropping them', () => {
+    expect(m.schoolSummary.unmatched).toEqual(['unm']);
+  });
+  it('has a 4–5 item agenda and three action-plan groups', () => {
+    expect(m.agenda.length).toBeGreaterThanOrEqual(4);
+    expect(m.agenda.length).toBeLessThanOrEqual(5);
+    expect(m.actionPlan.map(g => g.title)).toEqual(['Now (next 30 days)', 'This semester', 'Before applying']);
+  });
+  it('shows blank recommenders as Not provided', () => {
+    expect(m.recommenders[2]).toEqual({ name: 'Not provided', relationship: 'Not provided', strength: 'Not provided' });
+  });
+});

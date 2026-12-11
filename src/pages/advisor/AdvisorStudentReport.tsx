@@ -6,30 +6,6 @@ import { ScoringResult, StudentData } from '@/types/intake';
 import { ResultsView } from '@/components/results/ResultsView';
 import { Textarea } from '@/components/ui/textarea';
 
-function buildAgenda(sd: StudentData, r: ScoringResult): string[] {
-  const items: string[] = [];
-  if (!sd.whyLawSchool || sd.whyLawSchool.trim().length < 80) {
-    items.push('Discuss career goals and clarity of motivation');
-  }
-  const hasAcademicRec = (sd.recommenders ?? []).some(rec => rec.relationship === 'Professor' && rec.name.trim());
-  if (!hasAcademicRec) {
-    items.push('Review recommender strategy — student has not identified a professor as a potential recommender');
-  }
-  if (sd.testStatus === 'None') {
-    items.push('Determine testing path — JD-Next vs. LSAT based on school list variance check');
-  }
-  if (r.listComposition === 'Overreaching') {
-    items.push('Review the School Profile Comparison section — most selected schools sit above the student\'s GPA median');
-  }
-  if (sd.addendumNeeded === 'Yes') {
-    items.push('Discuss addendum strategy');
-  }
-  if (r.readinessLevel === 'Needs Preparation') {
-    items.push('Review application strengthening plan — legal work experience and test preparation timeline');
-  }
-  return items.slice(0, 5);
-}
-
 export default function AdvisorStudentReport() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -53,7 +29,6 @@ export default function AdvisorStudentReport() {
   }, [id]);
 
   if (!sd || !r) return <div className="p-8 text-muted-foreground">Loading report…</div>;
-  const agenda = buildAgenda(sd, r);
 
   return (
     <div>
@@ -62,14 +37,6 @@ export default function AdvisorStudentReport() {
       </button>
       <ResultsView results={r} studentData={sd} onStartOver={() => navigate('/advisor-dashboard')} />
       <div className="max-w-3xl mx-auto px-4 pb-16 space-y-6">
-        <div className="border rounded-xl bg-white p-6">
-          <h3 className="text-xl font-heading font-bold text-[#026062] mb-3">Suggested Meeting Agenda</h3>
-          <ol className="list-decimal pl-5 space-y-2 text-sm">
-            {agenda.length === 0 ? (
-              <li className="list-none text-muted-foreground">No specific agenda flags from this student's profile — use the meeting to explore goals and timing.</li>
-            ) : agenda.map((a, i) => <li key={i}>{a}</li>)}
-          </ol>
-        </div>
         <div className="border rounded-xl bg-white p-6">
           <h3 className="text-xl font-heading font-bold text-[#026062] mb-3">Advisor Notes</h3>
           <p className="text-xs text-muted-foreground mb-2">Private — never visible to the student.</p>
