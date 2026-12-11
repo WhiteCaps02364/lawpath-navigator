@@ -6,6 +6,19 @@ import { lawSchools } from '@/data/lawSchools';
 
 const currentYear = new Date().getFullYear();
 
+function hasTestScore(data: StudentData): boolean {
+  return !!(data.lsatScore || data.jdNextScore || data.greScore);
+}
+
+// Graduated, or finishing within one academic term (graduating by the end of
+// next spring when we're already in the fall term).
+function graduatesWithinOneTerm(data: StudentData): boolean {
+  if (hasGraduated(data)) return true;
+  const month = new Date().getMonth(); // 0-based
+  if (data.graduationYear === currentYear) return true;
+  return data.graduationYear === currentYear + 1 && month >= 7;
+}
+
 function hasGraduated(data: StudentData): boolean {
   return data.graduationYear < currentYear || data.currentYear === 'Alumni / Recent Graduate';
 }
@@ -194,7 +207,9 @@ function getStrategy(data: StudentData, readiness: ReadinessLevel): { recommenda
 
   return {
     recommendation: 'Strengthen and Apply',
-    explanation: 'You have a solid foundation. Focus on test preparation, building your recommender relationships, and developing a personal statement that clearly articulates your motivation for law school.',
+    explanation: hasTestScore(data)
+      ? 'You have a solid foundation. Focus on building your recommender relationships and developing a personal statement that clearly articulates your motivation for law school.'
+      : 'You have a solid foundation. Focus on test preparation, building your recommender relationships, and developing a personal statement that clearly articulates your motivation for law school.',
   };
 }
 
@@ -206,7 +221,7 @@ function getTimeline(data: StudentData): { recommendation: string; rationale: st
     };
   }
   const yearsUntilStart = data.intendedStartYear - currentYear;
-  const graduated = hasGraduated(data);
+  const graduated = graduatesWithinOneTerm(data);
 
   if (yearsUntilStart >= 2) {
     return {
@@ -270,6 +285,7 @@ export function calculateScores(data: StudentData): ScoringResult {
   const selectedSchoolObjects = data.selectedSchools
     .map(id => lawSchools.find(s => s.id === id))
     .filter((s): s is LawSchool => !!s);
+  const unmatchedSchools = data.selectedSchools.filter(id => !lawSchools.some(s => s.id === id));
 
   const schoolAssessments: SchoolAssessment[] = selectedSchoolObjects.map(school => {
     const classification = classifySchool(data.cumulativeGPA, school);
@@ -349,7 +365,7 @@ export function calculateScores(data: StudentData): ScoringResult {
     readinessLevel, readinessExplanation,
     strategyRecommendation, strategyExplanation,
     timelineRecommendation, timelineRationale,
-    schoolAssessments, listComposition, listCompositionNote,
+    schoolAssessments, unmatchedSchools, listComposition, listCompositionNote,
     actionPlan, recommenderGuidance, recommenderStudentType, hasAcademicRecommender,
     careerPathNote, testRecommendation, jdNextSchools, lsatRequiredSchools,
   };

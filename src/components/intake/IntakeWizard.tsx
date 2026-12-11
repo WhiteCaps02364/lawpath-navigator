@@ -68,7 +68,7 @@ function IntakeWizardInner() {
         intendedStartYear: 2027,
         firstChoiceState: 'NY',
         whyLawSchool: 'I want to use legal training to advocate in the courtroom and work on cases that have meaningful real-world impact.',
-        selectedSchools: ['nyu','georgetown','duke','unc','wake-forest'],
+        selectedSchools: ['nyu','georgetown','duke','virginia','vanderbilt'],
       } as typeof data);
     } else if (institutionParam) {
       setData({ ...data, undergraduateInstitution: institutionParam } as typeof data);

@@ -109,11 +109,11 @@ function SchoolCard({ assessment, firstChoiceState }: { assessment: SchoolAssess
           <p className="font-semibold text-foreground">{school.gpa50}</p>
         </div>
         <div>
-          <p className="text-muted-foreground text-xs">Employment</p>
+          <p className="text-muted-foreground text-xs">Employment<sup>*</sup></p>
           <p className="font-semibold text-foreground">{school.employmentRateTotal}%</p>
         </div>
         <div>
-          <p className="text-muted-foreground text-xs">Portability</p>
+          <p className="text-muted-foreground text-xs">Portability<sup>†</sup></p>
           <p className="font-semibold text-foreground">{school.regionalPortability}</p>
         </div>
       </div>
@@ -140,7 +140,6 @@ function SchoolCard({ assessment, firstChoiceState }: { assessment: SchoolAssess
           >
             <ExternalLink className="w-3 h-3" /> ABA Disclosures
           </a>
-          <p className="text-muted-foreground text-[11px] mt-0.5 ml-4">Search for {school.name} once the page loads</p>
         </div>
         <div>
           <a
@@ -151,7 +150,6 @@ function SchoolCard({ assessment, firstChoiceState }: { assessment: SchoolAssess
           >
             <ExternalLink className="w-3 h-3" /> Employment Data
           </a>
-          <p className="text-muted-foreground text-[11px] mt-0.5 ml-4">Search for {school.name} once the page loads</p>
         </div>
       </div>
     </div>
@@ -182,22 +180,14 @@ function LsatAnalysisSection({ lsat, schools }: { lsat: number; schools: { id: s
   const inRange = schools.filter(s => lsat >= s.lsat25 && lsat < s.lsat75).length;
   const belowP25 = schools.filter(s => lsat < s.lsat25).length;
 
-  let badgeLabel = '';
-  let badgeStyle: React.CSSProperties = {};
-  let overallMsg = '';
-  if (aboveP75 > total / 2) {
-    badgeLabel = 'Strong Score';
-    badgeStyle = { background: '#16A34A', color: '#fff' };
-    overallMsg = `Your LSAT score of ${lsat} is at or above the 75th percentile for most of your selected schools. Nice work — this is a meaningful asset in your application.`;
-  } else if (belowP25 > total / 2) {
-    badgeLabel = 'Score Gap Identified';
-    badgeStyle = { background: '#DC2626', color: '#fff' };
-    overallMsg = `Your LSAT score of ${lsat} falls below the typical admitted range for most of your selected schools. A retake is strongly recommended before applying to these programs.`;
-  } else {
-    badgeLabel = 'Competitive Score';
-    badgeStyle = { background: GOLD, color: '#fff' };
-    overallMsg = `Your LSAT score of ${lsat} is within the competitive range for several of your selected schools, though some of your targets may be a stretch. Consider whether a retake could strengthen your position.`;
-  }
+  const aboveNames = schools.filter(s => lsat > s.lsat75).map(s => s.name);
+  const belowCount = schools.filter(s => lsat < s.lsat25).length;
+  let overallMsg = `Your LSAT of ${lsat} is below the published 25th percentile at ${belowCount} of your ${total} schools`;
+  overallMsg += aboveNames.length > 0
+    ? ` and above the 75th percentile at ${formatList(aboveNames)}.`
+    : ' and above the 75th percentile at none of them.';
+  overallMsg += ' Whether to retake is a conversation to have with your advisor.';
+  void aboveP75; void inRange; void belowP25;
 
   const showCallout = schools.some(s => lsat < s.lsat25 || (lsat >= s.lsat25 && lsat < s.lsat75 && Math.abs(lsat - s.lsat50) <= 3));
 
@@ -210,36 +200,28 @@ function LsatAnalysisSection({ lsat, schools }: { lsat: number; schools: { id: s
     >
       <h3 className="text-xl font-heading font-bold" style={{ color: NAVY }}>Your LSAT Score Analysis</h3>
 
-      <div className="flex items-start gap-3 flex-wrap">
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold" style={badgeStyle}>
-          {badgeLabel}
-        </span>
-        <p className="text-sm text-muted-foreground flex-1 min-w-[240px]">{overallMsg}</p>
-      </div>
+      <p className="text-sm text-muted-foreground">{overallMsg}</p>
 
       <div className="space-y-3 pt-2">
         {schools.map(s => {
+          const SLATE = { background: '#E2E8F0', color: '#334155' };
+          const TEAL = { background: '#CCD9D9', color: '#026062' };
           let posLabel = '';
           let posStyle: React.CSSProperties = {};
-          let rec = '';
           let showLinks = false;
-          if (lsat >= s.lsat75) {
-            posLabel = 'Above Median';
-            posStyle = { background: '#DCFCE7', color: '#15803D' };
-            rec = `Your LSAT is a strong asset for ${s.name}.`;
+          if (lsat > s.lsat75) {
+            posLabel = 'Above 75th';
+            posStyle = TEAL;
           } else if (lsat >= s.lsat50) {
-            posLabel = 'Above Median';
-            posStyle = { background: '#DCFCE7', color: '#15803D' };
-            rec = `Your LSAT is competitive for ${s.name}. A strong application package can compensate for any gap.`;
+            posLabel = 'Median to 75th';
+            posStyle = TEAL;
           } else if (lsat >= s.lsat25) {
-            posLabel = 'Near Median';
-            posStyle = { background: '#FEF3C7', color: '#92400E' };
-            rec = `Your LSAT is slightly below median for ${s.name}. Consider whether a retake or a JD-Next addendum could strengthen your file.`;
+            posLabel = '25th to Median';
+            posStyle = SLATE;
             showLinks = true;
           } else {
             posLabel = 'Below 25th';
-            posStyle = { background: '#FEE2E2', color: '#B91C1C' };
-            rec = `Your LSAT score falls below the typical range for ${s.name}. A retake is recommended. In the meantime, a strong JD-Next score submitted as an addendum could demonstrate readiness and partially offset the gap.`;
+            posStyle = SLATE;
             showLinks = true;
           }
           return (
@@ -251,7 +233,6 @@ function LsatAnalysisSection({ lsat, schools }: { lsat: number; schools: { id: s
               <p className="text-xs text-muted-foreground">
                 Your score: {lsat} <span className="text-muted-foreground/60">|</span> 25th: {s.lsat25} <span className="text-muted-foreground/60">|</span> 50th: {s.lsat50} <span className="text-muted-foreground/60">|</span> 75th: {s.lsat75}
               </p>
-              <p className="text-xs text-foreground">{rec}</p>
               {showLinks && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5">
                   <a href={LSAT_URL} target="_blank" rel="noopener noreferrer" className="underline text-xs font-medium hover:opacity-80" style={{ color: GOLD }}>
@@ -664,7 +645,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
         pdf.setTextColor(255, 255, 255);
         pdf.setFont('helvetica', 'bold');
         pdf.setFontSize(13);
-        pdf.text('Pre-Law Advisory Report', pg.pageW / 2, headerH / 2 + 0.05, { align: 'center' });
+        pdf.text('Pre-Law Advising Report', pg.pageW / 2, headerH / 2 + 0.05, { align: 'center' });
         pdf.setFont('helvetica', 'normal');
         pdf.setFontSize(9);
         pdf.setTextColor(220, 220, 220);
@@ -705,7 +686,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
       {/* Header */}
       <motion.div {...fadeIn} className="text-center space-y-4">
         <h1 className="text-3xl md:text-4xl font-heading font-bold" style={{ color: NAVY }}>
-          Your Pre-Law Advisory Report
+          Pre-Law Advising Report
         </h1>
         <p className="text-lg text-muted-foreground max-w-xl mx-auto">
           {studentData.firstName}, here's your personalized law school advising report — built around your academic profile, your selected schools, and your goals.
@@ -792,6 +773,16 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
           {results.schoolAssessments.map(assessment => (
             <SchoolCard key={assessment.school.id} assessment={assessment} firstChoiceState={studentData.firstChoiceState} />
           ))}
+          {(results.unmatchedSchools ?? []).map(name => (
+            <div key={name} className="border rounded-xl p-5 bg-card">
+              <h4 className="font-heading text-lg text-foreground">{name}</h4>
+              <p className="text-xs text-muted-foreground mt-1">ABA 509 data for this school is not yet in the intake form's dataset, so it is not included in the comparison.</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-[11px] text-muted-foreground space-y-0.5 pt-1">
+          <p>* Employment: total graduates employed (all job types) as a percentage of the graduating class, ten months after graduation, from the school's ABA Employment Summary Report.</p>
+          <p>† Portability: not an ABA 509 metric — a JD-Next classification (National, Regional or Primarily Local) based on how concentrated the school's graduate employment locations are in the ABA Employment Summary Report.</p>
         </div>
       </motion.div>
 
@@ -850,7 +841,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
       </div>
 
       {/* Advisor Share / Download */}
-      <motion.div {...fadeIn} transition={{ delay: 0.52 }}>
+      <motion.div {...fadeIn} transition={{ delay: 0.52 }} className="print:hidden" data-html2canvas-ignore="true">
         {arrivedViaAdvisor ? (
           <div className="border rounded-xl p-5 bg-success/10 text-center max-w-2xl mx-auto">
             <p className="text-sm text-foreground font-medium">
@@ -872,19 +863,16 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
       </motion.div>
 
       {/* Résumé Upload Prompt */}
-      <motion.div {...fadeIn} transition={{ delay: 0.55 }} className="border-2 border-dashed border-primary/30 rounded-xl p-6 text-center space-y-3">
+      <motion.div {...fadeIn} transition={{ delay: 0.55 }} className="border-2 border-dashed border-primary/30 rounded-xl p-6 text-center space-y-3 print:hidden" data-html2canvas-ignore="true">
         <h3 className="text-xl font-heading text-foreground">Add a Résumé to Your JD-Next Advising Profile</h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">
           Your résumé helps your advisor understand your full background before you meet. It may also be used to connect you with employers and programs if you have opted in to outreach opportunities.
         </p>
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-muted text-muted-foreground text-sm">
-          Résumé upload will be available when connected to backend
-        </div>
         <p className="text-xs text-muted-foreground">Optional — skipping does not affect your results</p>
       </motion.div>
 
       {/* Start Over */}
-      <div className="text-center pt-4">
+      <div className="text-center pt-4 print:hidden" data-html2canvas-ignore="true">
         <button
           onClick={onStartOver}
           className="text-sm text-muted-foreground hover:text-foreground underline"

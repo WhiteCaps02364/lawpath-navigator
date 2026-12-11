@@ -57,7 +57,7 @@ export default function AdvisorStudentReport() {
 
   return (
     <div>
-      <button onClick={() => navigate('/advisor-dashboard')} className="inline-flex items-center gap-1 text-sm text-[#026062] mb-4">
+      <button onClick={() => navigate('/advisor-dashboard')} className="inline-flex items-center gap-1 text-sm text-[#026062] mb-4 print:hidden" data-html2canvas-ignore="true">
         <ArrowLeft className="w-4 h-4" /> Back to students
       </button>
       <ResultsView results={r} studentData={sd} onStartOver={() => navigate('/advisor-dashboard')} />

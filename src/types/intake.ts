@@ -105,6 +105,7 @@ export interface ScoringResult {
   timelineRecommendation: string;
   timelineRationale: string;
   schoolAssessments: SchoolAssessment[];
+  unmatchedSchools?: string[]; // selected IDs with no ABA 509 data on file
   listComposition: ListComposition;
   listCompositionNote: string;
   actionPlan: string[];
