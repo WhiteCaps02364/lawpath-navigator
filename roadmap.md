@@ -1,6 +1,6 @@
-# ABA 509 admissions data import
+# Report presentation fixes
 
-- [x] Add a repeatable converter for the uploaded 2025 First Year Class workbook.
-- [x] Replace the built-in schools' hand-entered GPA and LSAT percentiles with the ABA figures.
-- [x] Populate placement-table admissions values for every matching ABA school and match the existing UNM selection ID.
-- [x] Add concrete data regression tests and verify the screen report and three-page real-text PDF.
+- [x] Use actual ABA top-three states and update preferred-state discussion/strengths.
+- [x] Filter other schools at 10%, normalize names, and replace bars/test labels.
+- [x] Disable hyphenation and verify header, intact cards, and three-page Jordan PDF.
+- [x] Run regression tests and check the on-screen report.

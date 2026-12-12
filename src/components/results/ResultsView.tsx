@@ -4,8 +4,8 @@ import jdnLogoAsset from '@/assets/jdnext-logo.png.asset.json';
 import { ShareWithAdvisor } from '@/components/results/ShareWithAdvisor';
 import { supabase } from '@/integrations/supabase/client';
 import {
-  buildReportModel, ComparisonRow, pct, GPA_SCALE, LSAT_SCALE,
-  REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL, ABA_EMPLOYMENT_URL, PLACEMENT_INTRO, joinStates,
+  buildReportModel, ComparisonRow, percentilePosition, stateCode, noOtherSchools,
+  REPORT_DISCLAIMER, ABA_DATA_YEAR, JD_NEXT_URL, LSAT_URL, ABA_EMPLOYMENT_URL, PLACEMENT_INTRO,
 } from '@/lib/reportModel';
 
 const jdnLogo = jdnLogoAsset.url;
@@ -20,20 +20,6 @@ interface ResultsViewProps {
 
 const linkCls = 'underline font-medium text-[#026062] hover:text-[#013e40]';
 
-function RangeBar({ p25, p50, p75, student, scale, label }: { p25: number; p50: number; p75: number; student: number | null; scale: { min: number; max: number }; label: string }) {
-  return (
-    <div className="w-full" aria-label={label}>
-      <div className="relative h-3 rounded-sm bg-[#EEF4F4]">
-        <div className="absolute top-0.5 bottom-0.5 bg-[#99BABA] rounded-sm" style={{ left: `${pct(p25, scale)}%`, width: `${pct(p75, scale) - pct(p25, scale)}%` }} />
-        <div className="absolute -top-0.5 -bottom-0.5 w-0.5 bg-[#026062]" style={{ left: `${pct(p50, scale)}%` }} />
-        {student != null && (
-          <div className="absolute top-1/2 w-2.5 h-2.5 rotate-45 border border-white" style={{ left: `calc(${pct(student, scale)}% - 5px)`, marginTop: -5, background: GOLD }} />
-        )}
-      </div>
-    </div>
-  );
-}
-
 function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <section className={`border border-[#99BABA] rounded-lg bg-white p-5 break-inside-avoid [&_p]:leading-normal [&_li]:leading-normal [&_td]:leading-normal ${className}`}>{children}</section>;
 }
@@ -45,22 +31,22 @@ function H2({ children }: { children: React.ReactNode }) {
 function Row({ r, preferred }: { r: ComparisonRow; preferred: string }) {
   return (
     <tr className="border-t border-[#CCD9D9] align-top break-inside-avoid">
-      <td className="py-2 pr-3 font-semibold text-foreground">{r.name}</td>
-      <td className="py-2 pr-3 min-w-[120px]">
-        <RangeBar {...r.gpa} scale={GPA_SCALE} label={`GPA range for ${r.name}`} />
-        <p className="text-[11px] text-[#4B5563] mt-1">{r.gpa.p25.toFixed(2)} / {r.gpa.p50.toFixed(2)} / {r.gpa.p75.toFixed(2)}</p>
-        <p className="text-[11px] text-[#4B5563]">You: {r.gpa.student != null ? r.gpa.student.toFixed(2) : 'Not provided'}</p>
+      <td className="py-3 pr-3 font-semibold text-foreground">{r.name}</td>
+      <td className="py-3 pr-3">
+        <p>{r.gpa.p25.toFixed(2)} / {r.gpa.p50.toFixed(2)} / {r.gpa.p75.toFixed(2)}</p>
+        <p className="font-bold" style={{ color: GOLD }}>You: {r.gpa.student != null ? r.gpa.student.toFixed(2) : 'Not provided'}</p>
+        {percentilePosition(r.gpa.student, r.gpa) && <p className="text-[11px] text-[#4B5563]">{percentilePosition(r.gpa.student, r.gpa)}</p>}
       </td>
-      <td className="py-2 pr-3 min-w-[120px]">
-        <RangeBar {...r.lsat} scale={LSAT_SCALE} label={`LSAT range for ${r.name}`} />
-        <p className="text-[11px] text-[#4B5563] mt-1">{r.lsat.p25} / {r.lsat.p50} / {r.lsat.p75}</p>
-        <p className="text-[11px] text-[#4B5563]">You: {r.lsat.student ?? 'Not taken'}</p>
+      <td className="py-3 pr-3">
+        <p>{r.lsat.p25} / {r.lsat.p50} / {r.lsat.p75}</p>
+        <p className="font-bold" style={{ color: GOLD }}>You: {r.lsat.student ?? 'Not taken'}</p>
+        {percentilePosition(r.lsat.student, r.lsat) && <p className="text-[11px] text-[#4B5563]">{percentilePosition(r.lsat.student, r.lsat)}</p>}
       </td>
-      <td className="py-2 pr-3 text-[11px] whitespace-nowrap">
-        {r.testPath === 'JD-Next accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT / GRE</> : 'LSAT / GRE'}
+      <td className="py-3 pr-3 text-[11px]">
+        {r.testPath === 'JD-Next accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT</> : 'LSAT'}
       </td>
-      <td className="py-2 pr-3 text-sm">
-        <p className="font-medium text-foreground">{r.practiceRegion}{r.overlapsPreferred && <span className="text-[#026062]"> · matches your states</span>}</p>
+      <td className="py-3 pr-3 text-sm">
+        <p>{r.practiceStates.length ? r.practiceStates.map((st, i) => <span key={st.state}>{i > 0 && ', '}{st.matchesPreferred ? <strong>{st.code}</strong> : st.code} ({Math.round(st.share * 100)}%)</span>) : 'Not available'}</p>
         <p className="text-[11px] text-[#4B5563]">You: {preferred || 'No preference'}</p>
       </td>
     </tr>
@@ -70,7 +56,7 @@ function Row({ r, preferred }: { r: ComparisonRow; preferred: string }) {
 export function ResultsView({ results, studentData, onStartOver }: ResultsViewProps) {
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const m = useMemo(() => buildReportModel(studentData, results), [studentData, results]);
-  const preferred = m.preferredStates.join(', ');
+  const preferred = m.preferredStates.map(stateCode).join(', ');
 
   // Advisor referral via ?advisor=...
   const advisorParam = useMemo(() => {
@@ -131,7 +117,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" style={{ hyphens: 'none', overflowWrap: 'normal', wordBreak: 'normal' }}>
       <header className="w-full" style={{ background: TEAL }}>
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
           <img src={jdnLogo} alt="JD-Next" style={{ height: 56, width: 'auto', flexShrink: 0 }} />
@@ -142,7 +128,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
       <div className="max-w-5xl mx-auto py-8 px-4 space-y-6 leading-normal">
         <div className="flex items-end justify-between flex-wrap gap-2">
           <h1 className="text-3xl font-heading font-bold" style={{ color: TEAL }}>Pre-Law Advising Report</h1>
-          <p className="text-xs text-[#4B5563]">{studentData.firstName} {studentData.lastName} · Generated {m.generatedOn} · ABA 509 data {ABA_DATA_YEAR}</p>
+          <div className="text-xs text-[#4B5563] text-right"><p>{studentData.firstName} {studentData.lastName}</p><p className="whitespace-nowrap">Generated {m.generatedOn} · ABA 509 data {ABA_DATA_YEAR}</p></div>
         </div>
 
         {/* Profile strip */}
@@ -192,81 +178,6 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
           </div>
         </Card>
 
-        {/* Single comparison table */}
-        <Card>
-          <H2>School Profile Comparison</H2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] table-fixed text-sm">
-              <colgroup>
-                {[0, 1, 2, 3, 4].map(i => <col key={i} style={{ width: '20%' }} />)}
-              </colgroup>
-              <thead>
-                <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
-                  <th className="pb-1.5 pr-3 font-medium">School</th>
-                  <th className="pb-1.5 pr-3 font-medium">GPA 25 / 50 / 75</th>
-                  <th className="pb-1.5 pr-3 font-medium">LSAT 25 / 50 / 75</th>
-                  <th className="pb-1.5 pr-3 font-medium">Test path</th>
-                  <th className="pb-1.5 pr-3 font-medium">Where graduates practice</th>
-                </tr>
-              </thead>
-              <tbody>
-                {m.rows.map(r => <Row key={r.id} r={r} preferred={preferred} />)}
-                {m.schoolSummary.unmatched.map(u => (
-                  <tr key={u} className="border-t border-[#CCD9D9]"><td colSpan={5} className="py-2 text-[#4B5563]">{u} — no ABA 509 data on file yet.</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-[#4B5563] mt-2">Legend: shaded band = 25th–75th percentile · line = median · gold diamond = you.</p>
-          <p className="text-sm mt-2">Testing resources:{' '}
-            <a href={JD_NEXT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>Register for JD-Next</a>{' · '}
-            <a href={LSAT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>Register for the LSAT</a>
-          </p>
-        </Card>
-
-        {/* Schools that place graduates in the preferred states */}
-        {m.placement && (
-          <Card>
-            <H2>{m.placement.title}</H2>
-            <p className="text-sm text-[#4B5563]">{PLACEMENT_INTRO}</p>
-            <p className="text-sm mt-1"><a href={ABA_EMPLOYMENT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>View the full ABA employment outcomes data</a></p>
-            {m.placement.rows.length === 0 ? (
-              <p className="text-sm mt-3">No schools outside your list report {joinStates(m.placement.states)} among their three largest employment states.</p>
-            ) : (
-              <div className="overflow-x-auto mt-3">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
-                      <th className="pb-1.5 pr-3 font-medium">State</th>
-                      <th className="pb-1.5 pr-3 font-medium">School</th>
-                      <th className="pb-1.5 pr-3 font-medium">Graduates employed in state</th>
-                      <th className="pb-1.5 pr-3 font-medium">GPA median</th>
-                      <th className="pb-1.5 pr-3 font-medium">LSAT median</th>
-                      <th className="pb-1.5 font-medium">Test</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {m.placement.rows.map(p => (
-                      <tr key={p.state + p.school} className="border-t border-[#CCD9D9]">
-                        <td className="py-2 pr-3">{p.state}</td>
-                        <td className="py-2 pr-3">{p.school}</td>
-                        <td className="py-2 pr-3">{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</td>
-                        <td className="py-2 pr-3">{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</td>
-                        <td className="py-2 pr-3">{p.lsatMedian ?? 'Not on file'}</td>
-                        <td className="py-2 whitespace-nowrap">
-                          {p.testTag == null ? 'Not on file' : p.testTag === 'JD-Next Accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT / GRE</> : 'LSAT / GRE'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {m.placement.rows.length > 0 && m.placement.statesWithoutRows.map(st => <p className="text-sm mt-2" key={st}>No other schools list {st} among their three largest employment states.</p>)}
-            <p className="text-xs text-[#4B5563] mt-2">Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</p>
-          </Card>
-        )}
-
         {/* Timeline + Test Strategy */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card>
@@ -288,6 +199,78 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
           <H2>Recommender Strategy</H2>
           <div className="space-y-4 text-sm text-[#4B5563]">{m.guidance.recommender.map((t, i) => <p key={i}>{t}</p>)}</div>
         </Card>
+
+        {/* Single comparison table */}
+        <Card>
+          <H2>School Profile Comparison</H2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] table-fixed text-sm">
+              <colgroup>
+                {[0, 1, 2, 3, 4].map(i => <col key={i} style={{ width: '20%' }} />)}
+              </colgroup>
+              <thead>
+                <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
+                  <th className="pb-1.5 pr-3 font-medium">School</th>
+                  <th className="pb-1.5 pr-3 font-medium">GPA<br />25th / 50th / 75th</th>
+                  <th className="pb-1.5 pr-3 font-medium">LSAT<br />25th / 50th / 75th</th>
+                  <th className="pb-1.5 pr-3 font-medium">Test path</th>
+                  <th className="pb-1.5 pr-3 font-medium">Where graduates practice</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.rows.map(r => <Row key={r.id} r={r} preferred={preferred} />)}
+                {m.schoolSummary.unmatched.map(u => (
+                  <tr key={u} className="border-t border-[#CCD9D9]"><td colSpan={5} className="py-2 text-[#4B5563]">{u} — no ABA 509 data on file yet.</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm mt-2">Testing resources:{' '}
+            <a href={JD_NEXT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>Register for JD-Next</a>{' · '}
+            <a href={LSAT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>Register for the LSAT</a>
+          </p>
+        </Card>
+
+        {/* Schools that place graduates in the preferred states */}
+        {m.placement && (
+          <Card>
+            <H2>{m.placement.title}</H2>
+            <p className="text-sm text-[#4B5563]">{PLACEMENT_INTRO}</p>
+            <p className="text-sm mt-1"><a href={ABA_EMPLOYMENT_URL} target="_blank" rel="noopener noreferrer" className={linkCls}>View the full ABA employment outcomes data</a></p>
+            {m.placement.rows.length > 0 && (
+              <div className="overflow-x-auto mt-3">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
+                      <th className="pb-1.5 pr-3 font-medium">State</th>
+                      <th className="pb-1.5 pr-3 font-medium">School</th>
+                      <th className="pb-1.5 pr-3 font-medium">Graduates employed in state</th>
+                      <th className="pb-1.5 pr-3 font-medium">GPA median</th>
+                      <th className="pb-1.5 pr-3 font-medium">LSAT median</th>
+                      <th className="pb-1.5 font-medium">Test</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {m.placement.rows.map(p => (
+                      <tr key={p.state + p.school} className="border-t border-[#CCD9D9]">
+                        <td className="py-2 pr-3">{p.state}</td>
+                        <td className="py-2 pr-3">{p.school}</td>
+                        <td className="py-2 pr-3">{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</td>
+                        <td className="py-2 pr-3">{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</td>
+                        <td className="py-2 pr-3">{p.lsatMedian ?? 'Not on file'}</td>
+                        <td className="py-2 whitespace-nowrap">
+                          {p.testTag == null ? 'Not on file' : p.testTag === 'JD-Next Accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT</> : 'LSAT'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {m.placement.statesWithoutRows.map(st => <p className="text-sm mt-2" key={st}>{noOtherSchools(st)}</p>)}
+            <p className="text-xs text-[#4B5563] mt-2">Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</p>
+          </Card>
+        )}
 
         {/* How to Strengthen (Needs Preparation only) */}
         {m.guidance.strengthen && (

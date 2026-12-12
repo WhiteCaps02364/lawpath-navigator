@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildReportModel, placementSectionTitle } from '@/lib/reportModel';
+import { buildReportModel, placementSectionTitle, schoolPracticeStates, stateCode, normalSchoolName, percentilePosition, buildPlacementByState } from '@/lib/reportModel';
 import { calculateScores } from '@/lib/scoringEngine';
 import { StudentData } from '@/types/intake';
 
@@ -68,7 +68,7 @@ describe('2025 ABA First Year Class admissions data', () => {
   });
   it('fills placement-table admissions values from the same ABA dataset', () => {
     const rows = buildReportModel(base, calculateScores(base)).placement!.rows;
-    const colorado = rows.find(row => row.school === 'Colorado, University of');
+    const colorado = rows.find(row => row.school === 'University of Colorado');
     expect(colorado).toMatchObject({ gpaMedian: 3.81, lsatMedian: 164, testTag: 'LSAT Required' });
     for (const row of rows) {
       expect(row.gpaMedian).not.toBeNull();
@@ -90,7 +90,9 @@ describe('placement section title and cross-references', () => {
     const m = buildReportModel(base, calculateScores(base));
     const title = 'Other Law Schools That Place Graduates in New Mexico and Colorado';
     expect(m.placement!.title).toBe(title);
-    expect(m.toDiscuss.some(item => item.includes(title))).toBe(true);
+    const noMatch = { ...base, selectedSchools: ['harvard'] };
+    expect(buildReportModel(noMatch, calculateScores(noMatch)).toDiscuss.some(item => item.includes(title))).toBe(true);
+    expect(m.toDiscuss.some(item => item.startsWith('None of the selected'))).toBe(false);
     expect(m.agenda.some(item => item.includes(title))).toBe(true);
   });
 });
@@ -129,10 +131,55 @@ describe('schools that place graduates in preferred states', () => {
       for (let i = 1; i < sub.length; i++) expect(sub[i - 1].share).toBeGreaterThanOrEqual(sub[i].share);
     }
     expect(rows.some(r => /New Mexico, The University of/.test(r.school))).toBe(false); // unm is selected
-    expect(rows.some(r => r.school === 'Colorado, University of')).toBe(true);
+    expect(rows.some(r => r.school === 'University of Colorado')).toBe(true);
   });
   it('is hidden when no preferred states are chosen', () => {
     const sd = { ...base, firstChoiceState: 'No preference', secondChoiceState: undefined };
     expect(buildReportModel(sd, calculateScores(sd)).placement).toBeNull();
+  });
+});
+
+
+describe('actual ABA employment-state presentation', () => {
+  it('uses UNM and ASU employment counts, not regional metadata', () => {
+    expect(schoolPracticeStates('unm', ['New Mexico', 'Colorado'])).toEqual([
+      { state: 'New Mexico', code: 'NM', share: 66 / 81, matchesPreferred: true },
+      { state: 'Arizona', code: 'AZ', share: 2 / 81, matchesPreferred: false },
+      { state: 'California', code: 'CA', share: 2 / 81, matchesPreferred: false },
+    ]);
+    expect(schoolPracticeStates('asu', [])[0]).toMatchObject({ state: 'Arizona', code: 'AZ', share: 181 / 272 });
+  });
+  it('does not guess missing state data or non-state abbreviations', () => {
+    expect(schoolPracticeStates('missing', ['New Mexico'])).toEqual([]);
+    expect(stateCode('Foreign')).toBe('Foreign');
+    expect(stateCode('District of Columbia')).toBe('DC');
+  });
+  it('adds a preferred-state strength and suppresses the no-match discussion for Jordan', () => {
+    const model = buildReportModel(base, calculateScores(base));
+    expect(model.strengths).toContain('University of New Mexico School of Law places 81% of employed graduates in New Mexico.');
+    expect(model.toDiscuss.some(t => t.startsWith('None of the selected'))).toBe(false);
+  });
+  it('shows no-match discussion only for schools without a preferred top-three state', () => {
+    const sd = { ...base, selectedSchools: ['harvard'] };
+    expect(buildReportModel(sd, calculateScores(sd)).toDiscuss.some(t => t.startsWith('None of the selected schools list a preferred state'))).toBe(true);
+  });
+  it('filters at an unrounded 10% and never exceeds five schools per state', () => {
+    const rows = buildPlacementByState(['Colorado'], [], 20);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(5);
+    expect(rows.every(r => r.share >= 0.1)).toBe(true);
+    expect(rows.some(r => r.school === 'The University of Kansas')).toBe(false);
+  });
+  it.each([
+    ['Denver, University of', 'University of Denver'],
+    ['Kansas, The University of', 'The University of Kansas'],
+    ['Pacific, University of the', 'University of the Pacific'],
+    ['George Washington University, The', 'The George Washington University'],
+    ['California-Berkeley, University of', 'University of California, Berkeley'],
+  ])('normalizes %s', (name, expected) => expect(normalSchoolName(name)).toBe(expected));
+  it.each([
+    [3.1, 'Below 25th'], [3.2, '25th to 50th'], [3.5, '50th to 75th'], [3.8, '50th to 75th'], [3.9, 'Above 75th'], [null, null],
+  ])('labels the neutral percentile position for %s', (score, label) => {
+    expect(percentilePosition(score, { p25: 3.2, p50: 3.5, p75: 3.8 })).toBe(label);
   });
 });

@@ -12,7 +12,7 @@ export const JD_NEXT_URL = 'https://jdnext.org';
 export const LSAT_URL = 'https://www.lsac.org/lsat/lsat-dates-deadlines-score-release-dates';
 export const ABA_EMPLOYMENT_URL = 'https://www.abarequireddisclosures.org/employmentOutcomes';
 
-export const REPORT_DISCLAIMER = `School figures are from ABA Standard 509 required disclosures (${ABA_DATA_YEAR}). "Where graduates practice" is the region where most graduates are employed. This report is a statistical comparison to guide planning — it does not predict admission outcomes. Verify current figures at abarequireddisclosures.org.`;
+export const REPORT_DISCLAIMER = `School figures are from ABA Standard 509 required disclosures (${ABA_DATA_YEAR}). "Where graduates practice" lists the three largest employment states and each state’s share of employed graduates from the ABA Employment Summary. This report is a statistical comparison to guide planning — it does not predict admission outcomes. Verify current figures at abarequireddisclosures.org.`;
 
 const STATE_TO_REGION: Record<string, string> = {
   'New York': 'Northeast', 'Massachusetts': 'Northeast', 'Connecticut': 'Northeast',
@@ -34,14 +34,52 @@ export function stateOverlapsSchool(state: string | undefined, school: LawSchool
   return STATE_TO_REGION[state] === school.primaryPlacementRegion;
 }
 
+const STATE_CODES: Record<string, string> = Object.fromEntries([
+  ['Alabama','AL'], ['Alaska','AK'], ['Arizona','AZ'], ['Arkansas','AR'], ['California','CA'], ['Colorado','CO'],
+  ['Connecticut','CT'], ['Delaware','DE'], ['District of Columbia','DC'], ['Florida','FL'], ['Georgia','GA'],
+  ['Hawaii','HI'], ['Idaho','ID'], ['Illinois','IL'], ['Indiana','IN'], ['Iowa','IA'], ['Kansas','KS'],
+  ['Kentucky','KY'], ['Louisiana','LA'], ['Maine','ME'], ['Maryland','MD'], ['Massachusetts','MA'],
+  ['Michigan','MI'], ['Minnesota','MN'], ['Mississippi','MS'], ['Missouri','MO'], ['Montana','MT'],
+  ['Nebraska','NE'], ['Nevada','NV'], ['New Hampshire','NH'], ['New Jersey','NJ'], ['New Mexico','NM'],
+  ['New York','NY'], ['North Carolina','NC'], ['North Dakota','ND'], ['Ohio','OH'], ['Oklahoma','OK'],
+  ['Oregon','OR'], ['Pennsylvania','PA'], ['Rhode Island','RI'], ['South Carolina','SC'], ['South Dakota','SD'],
+  ['Tennessee','TN'], ['Texas','TX'], ['Utah','UT'], ['Vermont','VT'], ['Virginia','VA'], ['Washington','WA'],
+  ['West Virginia','WV'], ['Wisconsin','WI'], ['Wyoming','WY'], ['Puerto Rico','PR'],
+]);
+export const stateCode = (state: string): string => STATE_CODES[state] ?? state;
+export interface PracticeState { state: string; code: string; share: number; matchesPreferred: boolean }
+export function schoolPracticeStates(id: string, preferred: string[]): PracticeState[] {
+  const school = abaEmployment.schools.find(s => s.abaName === ABA_NAME_BY_ID[id]);
+  if (!school || school.employed <= 0) return [];
+  return school.topStates.slice(0, 3).map(s => ({ state: s.state, code: stateCode(s.state),
+    share: s.employed / school.employed, matchesPreferred: preferred.some(p => p.toLowerCase() === s.state.toLowerCase()) }));
+}
+export function normalSchoolName(name: string): string {
+  if (name === 'City University of New York, University of') return 'City University of New York';
+  const location = name.match(/^(.+), \((.+)\) University of$/);
+  if (location) return `University of ${location[1]} (${location[2]})`;
+  const match = name.match(/^(.+), (The University of|University of the|University of|University at|The)$/);
+  if (!match) return name;
+  const [, place, prefix] = match;
+  const campus = place.match(/^California-(.+)$/);
+  return campus ? `${prefix} California, ${campus[1]}` : `${prefix} ${place}`;
+}
+export function percentilePosition(score: number | null, range: { p25: number; p50: number; p75: number }): string | null {
+  if (score == null) return null;
+  if (score < range.p25) return 'Below 25th';
+  if (score < range.p50) return '25th to 50th';
+  if (score <= range.p75) return '50th to 75th';
+  return 'Above 75th';
+}
+export const noOtherSchools = (state: string): string => `No other schools list ${state} among their three largest employment states with at least 10% of employed graduates.`;
+
 export interface ProfileItem { label: string; value: string }
 export interface ComparisonRow {
   id: string; name: string;
   gpa: { p25: number; p50: number; p75: number; student: number | null };
   lsat: { p25: number; p50: number; p75: number; student: number | null };
-  testPath: 'JD-Next accepted' | 'LSAT / GRE';
-  practiceRegion: string;
-  overlapsPreferred: boolean;
+  testPath: 'JD-Next accepted' | 'LSAT';
+  practiceStates: PracticeState[];
   employment: number;
 }
 export interface ActionGroup { title: string; items: string[] }
@@ -151,14 +189,15 @@ export function buildPlacementByState(preferred: string[], selectedIds: string[]
         const admissions = abaAdmissions.schools.find(a => a.abaName === sc.abaName);
         const acceptsJDNext = known ? known.acceptsJDNext : admissions ? admissions.jdNextEnrollees > 0 : null;
         return {
-          state, school: known?.name ?? sc.abaName, employedInState: hit!.employed, employedTotal: sc.employed,
+          state, school: normalSchoolName(known?.name ?? sc.abaName), employedInState: hit!.employed, employedTotal: sc.employed,
           share: hit!.employed / sc.employed,
           gpaMedian: admissions?.gpa50 ?? null, lsatMedian: admissions?.lsat50 ?? null,
           testTag: acceptsJDNext == null ? null : acceptsJDNext ? 'JD-Next Accepted' : 'LSAT Required',
         } as PlacementRow;
       })
+      .filter(row => row.share >= 0.10)
       .sort((a, b) => b.share - a.share)
-      .slice(0, perState);
+      .slice(0, Math.min(perState, 5));
     rows.push(...matches);
   }
   return rows;
@@ -252,7 +291,8 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (hasProfessor) strengths.push('An academic (professor) recommender is identified.');
   if ((sd.whyLawSchool ?? '').trim().length >= 50) strengths.push('Motivation statement is written and specific enough to build on.');
   if ((sd.relevantExperiences ?? '').trim().length >= 20) strengths.push('Relevant experiences are described.');
-  if (preferredStates.length && schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) strengths.push('At least one selected school places most graduates in a preferred region.');
+  const practiceMatches = schools.flatMap(s => schoolPracticeStates(s.id, preferredStates).filter(st => st.matchesPreferred).map(st => ({ school: normalSchoolName(s.name), ...st })));
+  for (const match of practiceMatches) strengths.push(`${match.school} places ${Math.round(match.share * 100)}% of employed graduates in ${match.state}.`);
   if (strengths.length === 0) strengths.push('Intake completed — a full profile is on file to review together.');
 
   if (schools.length && belowGpa25 > 0) toDiscuss.push(`GPA is below the published 25th percentile at ${belowGpa25} of ${schools.length} selected schools.`);
@@ -262,18 +302,17 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (recs.length - named.length > 0) toDiscuss.push(`${recs.length - named.length} recommender slot(s) left blank.`);
   if (flags.length) toDiscuss.push(`Academic history noted: ${flags.join(', ')}.`);
   if (sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') toDiscuss.push(`Addendum: ${sd.addendumNeeded === 'Yes' ? 'student plans to include one' : 'student is unsure whether one is needed'}.`);
-  if (preferredStates.length && schools.length && !schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) toDiscuss.push(`None of the selected schools place most graduates in a preferred region — see ${placementSectionTitle(preferredStates)}.`);
+  if (preferredStates.length && schools.length && practiceMatches.length === 0 && schools.every(s => schoolPracticeStates(s.id, preferredStates).length > 0)) toDiscuss.push(`None of the selected schools list a preferred state among their three largest employment states — see ${placementSectionTitle(preferredStates)}.`);
   if ((sd.personalStatementThemes ?? '').trim().length < 20) toDiscuss.push('Personal statement themes are not yet developed.');
   if (r.unmatchedSchools?.length) toDiscuss.push(`No ABA 509 data on file for: ${r.unmatchedSchools.join(', ')}.`);
   if (toDiscuss.length === 0) toDiscuss.push('No specific flags from the intake — use the meeting to confirm goals and timing.');
 
   const rows: ComparisonRow[] = schools.map(s => ({
-    id: s.id, name: s.name,
+    id: s.id, name: normalSchoolName(s.name),
     gpa: { p25: s.gpa25, p50: s.gpa50, p75: s.gpa75, student: gpa || null },
     lsat: { p25: s.lsat25, p50: s.lsat50, p75: s.lsat75, student: lsat },
-    testPath: s.acceptsJDNext ? 'JD-Next accepted' : 'LSAT / GRE',
-    practiceRegion: s.primaryPlacementRegion,
-    overlapsPreferred: preferredStates.some(st => stateOverlapsSchool(st, s)),
+    testPath: s.acceptsJDNext ? 'JD-Next accepted' : 'LSAT',
+    practiceStates: schoolPracticeStates(s.id, preferredStates),
     employment: s.employmentRateTotal,
   }));
 
