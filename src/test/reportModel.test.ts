@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildReportModel } from '@/lib/reportModel';
+import { buildReportModel, placementSectionTitle } from '@/lib/reportModel';
 import { calculateScores } from '@/lib/scoringEngine';
 import { StudentData } from '@/types/intake';
 
@@ -40,6 +40,26 @@ describe('report model', () => {
   });
   it('shows blank recommenders as Not provided', () => {
     expect(m.recommenders[2]).toEqual({ name: 'Not provided', relationship: 'Not provided', strength: 'Not provided' });
+  });
+  it('labels only the report profile school as College/University', () => {
+    expect(m.profile[0]).toEqual({ label: 'College/University', value: 'University of New Mexico' });
+  });
+});
+
+describe('placement section title and cross-references', () => {
+  it.each([
+    [['New Mexico'], 'Other Law Schools That Place Graduates in New Mexico'],
+    [['New Mexico', 'Colorado'], 'Other Law Schools That Place Graduates in New Mexico and Colorado'],
+    [['New Mexico', 'Colorado', 'Utah'], 'Other Law Schools That Place Graduates in New Mexico, Colorado, and Utah'],
+  ])('formats the title for %j', (states, title) => {
+    expect(placementSectionTitle(states)).toBe(title);
+  });
+  it('uses the full section title in the discussion bullet and meeting agenda', () => {
+    const m = buildReportModel(base, calculateScores(base));
+    const title = 'Other Law Schools That Place Graduates in New Mexico and Colorado';
+    expect(m.placement!.title).toBe(title);
+    expect(m.toDiscuss.some(item => item.includes(title))).toBe(true);
+    expect(m.agenda.some(item => item.includes(title))).toBe(true);
   });
 });
 

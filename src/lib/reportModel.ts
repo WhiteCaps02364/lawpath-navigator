@@ -62,7 +62,7 @@ export interface ReportModel {
   agenda: string[];
   actionPlan: ActionGroup[];
   guidance: ReportGuidance;
-  placement: { states: string[]; rows: PlacementRow[]; statesWithoutRows: string[]; dataYear: string } | null;
+  placement: { title: string; states: string[]; rows: PlacementRow[]; statesWithoutRows: string[]; dataYear: string } | null;
 }
 
 export interface GuidanceBlock { heading: string; paragraphs: string[] }
@@ -125,6 +125,13 @@ export const PLACEMENT_INTRO = 'Based on ABA 509 employment data, these schools 
 export function joinStates(states: string[], conj = 'or'): string {
   if (states.length <= 1) return states[0] ?? '';
   return `${states.slice(0, -1).join(', ')} ${conj} ${states[states.length - 1]}`;
+}
+
+export function placementSectionTitle(states: string[]): string {
+  const stateList = states.length > 2
+    ? `${states.slice(0, -1).join(', ')}, and ${states[states.length - 1]}`
+    : joinStates(states, 'and');
+  return `Other Law Schools That Place Graduates in ${stateList}`;
 }
 
 // Up to `perState` schools not on the student's list, ranked by share of employed graduates in each state.
@@ -206,7 +213,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (tests.length === 0) tests.push(sd.testStatus === 'Planned' ? `Planned${sd.plannedTestTiming ? ` — ${sd.plannedTestTiming}` : ''}` : 'None on file');
 
   const profile: ProfileItem[] = [
-    { label: 'Institution', value: v(sd.undergraduateInstitution) },
+    { label: 'College/University', value: v(sd.undergraduateInstitution) },
     { label: 'Graduation', value: `${v(sd.graduationYear)} · ${v(sd.currentYear)}` },
     { label: 'Intended start', value: sd.intendedStartYear ? String(sd.intendedStartYear) : 'Not sure yet' },
     { label: 'Application timing', value: v(sd.applicationTimingIntent) },
@@ -252,7 +259,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (recs.length - named.length > 0) toDiscuss.push(`${recs.length - named.length} recommender slot(s) left blank.`);
   if (flags.length) toDiscuss.push(`Academic history noted: ${flags.join(', ')}.`);
   if (sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') toDiscuss.push(`Addendum: ${sd.addendumNeeded === 'Yes' ? 'student plans to include one' : 'student is unsure whether one is needed'}.`);
-  if (preferredStates.length && schools.length && !schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) toDiscuss.push(`None of the selected schools place most graduates in a preferred region — see schools that place graduates in ${joinStates(preferredStates)}.`);
+  if (preferredStates.length && schools.length && !schools.some(s => preferredStates.some(st => stateOverlapsSchool(st, s)))) toDiscuss.push(`None of the selected schools place most graduates in a preferred region — see ${placementSectionTitle(preferredStates)}.`);
   if ((sd.personalStatementThemes ?? '').trim().length < 20) toDiscuss.push('Personal statement themes are not yet developed.');
   if (r.unmatchedSchools?.length) toDiscuss.push(`No ABA 509 data on file for: ${r.unmatchedSchools.join(', ')}.`);
   if (toDiscuss.length === 0) toDiscuss.push('No specific flags from the intake — use the meeting to confirm goals and timing.');
@@ -288,6 +295,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
   if (!sd.lsatScore && !sd.greScore && !sd.jdNextScore) agenda.push('Compare JD-Next and the LSAT for the schools on your list and choose a testing path with your advisor.');
   else if (belowLsat25) agenda.push(`Review your LSAT against the published ranges and decide with your advisor whether to retake — your score is below the 25th percentile at ${belowLsat25} of your schools.`);
   if (belowGpa25 > 0) agenda.push(`Review your school list with your advisor — your GPA is below the published 25th percentile at ${belowGpa25} of ${schools.length} schools.`);
+  if (preferredStates.length) agenda.push(`Review the “${placementSectionTitle(preferredStates)}” section with your advisor.`);
   if (!hasProfessor) agenda.push('Identify a professor who can write an academic recommendation and plan how to ask.');
   if (flags.length || sd.addendumNeeded === 'Yes' || sd.addendumNeeded === 'Unsure') agenda.push('Decide with your advisor whether to write an addendum about your academic history, and how to frame it.');
   if ((sd.whyLawSchool ?? '').trim().length < 80 || (sd.practiceAreaInterest ?? []).includes('Unsure')) agenda.push('Talk through your career goals and why you want to go to law school.');
@@ -336,7 +344,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
     placement: (() => {
       if (!preferredStates.length) return null;
       const rows = buildPlacementByState(preferredStates, sd.selectedSchools ?? []);
-      return { states: preferredStates, rows, statesWithoutRows: preferredStates.filter(st => !rows.some(x => x.state === st)), dataYear: abaEmployment.year };
+      return { title: placementSectionTitle(preferredStates), states: preferredStates, rows, statesWithoutRows: preferredStates.filter(st => !rows.some(x => x.state === st)), dataYear: abaEmployment.year };
     })(),
   };
 }
