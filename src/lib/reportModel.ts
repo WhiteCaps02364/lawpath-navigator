@@ -287,7 +287,7 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
       { label: 'Intended Start', value: sd.intendedStartYear ? String(sd.intendedStartYear) : 'Not sure yet' },
       { label: 'Application Timing', value: v(sd.applicationTimingIntent) },
       { label: 'Practice Interests', value: (sd.practiceAreaInterest ?? []).join(', ') || NP },
-      { label: 'Preferred States', value: preferredStates.map(stateCode).join(', ') || 'No preference' },
+      { label: 'Practice States', value: preferredStates.map(stateCode).join(', ') || 'No preference' },
     ] },
     { title: 'Application status', items: [
       { label: 'Résumé', value: 'Not on file' },
