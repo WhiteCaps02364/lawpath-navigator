@@ -131,39 +131,29 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
           <div className="text-xs text-[#4B5563] text-right"><p>{studentData.firstName} {studentData.lastName}</p><p className="whitespace-nowrap">Generated {m.generatedOn} · ABA 509 data {ABA_DATA_YEAR}</p></div>
         </div>
 
-        {/* Profile strip */}
-        <section className="rounded-lg bg-[#F4F8F8] border border-[#CCD9D9] p-5 grid grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-4" style={{ borderTop: `3px solid ${GOLD}` }}>
-          {m.profile.map(p => (
-            <div key={p.label}>
-              <p className="text-[10px] uppercase tracking-wide text-[#4B5563] mb-1.5">{p.label}</p>
-              <p className="text-sm text-foreground">{p.value}</p>
+        {/* Grouped profile */}
+        <section aria-label="Student profile" className="rounded-lg bg-[#F4F8F8] border border-[#CCD9D9] p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-5 gap-y-[14px]" style={{ borderTop: `3px solid ${GOLD}` }}>
+          {m.profileGroups.map(group => (
+            <div key={group.title}>
+              <h2 className="font-bold text-sm mb-[14px]" style={{ color: TEAL }}>{group.title}</h2>
+              <div className="space-y-[14px]">
+                {group.items.map(p => (
+                  <div key={p.label}>
+                    <p className="text-[10px] uppercase tracking-wide text-[#4B5563] mb-1.5">{p.label}</p>
+                    <p className="text-[16px] text-foreground">{p.value}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </section>
 
-        {/* Summary tiles */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card>
-            <p className="text-[10px] uppercase tracking-wide text-[#4B5563] mb-1.5">Readiness Level</p>
-            <p className="text-lg font-heading font-bold" style={{ color: TEAL }}>{m.readiness.level}</p>
-            <div className="flex gap-1 my-2" aria-label={`Readiness ${m.readiness.segment} of 3`}>
-              {[1, 2, 3].map(i => <div key={i} className="h-1.5 flex-1 rounded-full" style={{ background: i <= m.readiness.segment ? TEAL : '#CCD9D9' }} />)}
-            </div>
-            <p className="text-sm text-[#4B5563]">{m.readiness.why}</p>
-          </Card>
-          <Card>
-            <p className="text-[10px] uppercase tracking-wide text-[#4B5563] mb-1.5">Strategy</p>
-            <p className="text-lg font-heading font-bold" style={{ color: TEAL }}>{m.strategy.title}</p>
-            <p className="text-sm text-[#4B5563] mt-1">{m.strategy.body}</p>
-          </Card>
-          <Card>
-            <p className="text-[10px] uppercase tracking-wide text-[#4B5563] mb-1.5">School List ({m.schoolSummary.total})</p>
-            <dl className="mt-1 space-y-2 text-sm">
-              <div className="flex justify-between"><dt>Below GPA 25th percentile</dt><dd className="font-bold" style={{ color: TEAL }}>{m.schoolSummary.belowGpa25}</dd></div>
-              <div className="flex justify-between"><dt>Below LSAT 25th percentile</dt><dd className="font-bold" style={{ color: TEAL }}>{m.schoolSummary.belowLsat25 ?? 'No LSAT'}</dd></div>
-              <div className="flex justify-between"><dt>JD-Next accepted</dt><dd className="font-bold" style={{ color: TEAL }}>{m.schoolSummary.jdNextAccepted}</dd></div>
-            </dl>
-          </Card>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <p className="font-bold" style={{ color: TEAL }}>Readiness Level: {m.readiness.level}</p>
+            <p className="text-sm text-[#4B5563] mt-1.5">{m.readiness.why}</p>
+          </div>
+          <p className="font-bold" style={{ color: TEAL }}>Strategy: {m.strategy.title}</p>
         </div>
 
         {/* Strengths / discuss */}
@@ -176,28 +166,6 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
             <H2>Items to discuss</H2>
             <ul className="list-disc pl-5 space-y-2 text-sm">{m.toDiscuss.map((t, i) => <li key={i}>{t}</li>)}</ul>
           </div>
-        </Card>
-
-        {/* Timeline + Test Strategy */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card>
-            <H2>Timeline</H2>
-            <p className="font-semibold text-sm">{m.guidance.timeline.title}</p>
-            <p className="text-sm text-[#4B5563] mt-1">{m.guidance.timeline.body}</p>
-          </Card>
-          <Card>
-            <H2>Test Strategy</H2>
-            <p className="text-sm text-[#4B5563]">{m.guidance.testStrategy.body}</p>
-            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
-              <p className="text-sm mt-2"><span className="font-semibold">Schools accepting JD-Next:</span> {m.guidance.testStrategy.jdNextSchools.join(', ')}</p>
-            )}
-          </Card>
-        </div>
-
-        {/* Recommender Strategy */}
-        <Card>
-          <H2>Recommender Strategy</H2>
-          <div className="space-y-4 text-sm text-[#4B5563]">{m.guidance.recommender.map((t, i) => <p key={i}>{t}</p>)}</div>
         </Card>
 
         {/* Single comparison table */}
@@ -253,7 +221,7 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
                   <tbody>
                     {m.placement.rows.map(p => (
                       <tr key={p.state + p.school} className="border-t border-[#CCD9D9]">
-                        <td className="py-2 pr-3">{p.state}</td>
+                        <td className="py-2 pr-3">{stateCode(p.state)}</td>
                         <td className="py-2 pr-3">{p.school}</td>
                         <td className="py-2 pr-3">{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</td>
                         <td className="py-2 pr-3">{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</td>
@@ -269,21 +237,6 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
             )}
             {m.placement.statesWithoutRows.map(st => <p className="text-sm mt-2" key={st}>{noOtherSchools(st)}</p>)}
             <p className="text-xs text-[#4B5563] mt-2">Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</p>
-          </Card>
-        )}
-
-        {/* How to Strengthen (Needs Preparation only) */}
-        {m.guidance.strengthen && (
-          <Card>
-            <H2>How to Strengthen Your Application Before You Apply</H2>
-            <div className="space-y-4">
-              {m.guidance.strengthen.map(b => (
-                <div key={b.heading}>
-                  <p className="font-semibold text-sm" style={{ color: TEAL }}>{b.heading}</p>
-                  {b.paragraphs.map((t, i) => <p key={i} className="text-sm text-[#4B5563] mt-1">{t}</p>)}
-                </div>
-              ))}
-            </div>
           </Card>
         )}
 
@@ -344,6 +297,43 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
             </div>
           </Card>
         </div>
+
+        {/* How to Strengthen (Needs Preparation only) */}
+        {m.guidance.strengthen && (
+          <Card>
+            <H2>How to Strengthen Your Application Before You Apply</H2>
+            <div className="space-y-4">
+              {m.guidance.strengthen.map(b => (
+                <div key={b.heading}>
+                  <p className="font-semibold text-sm" style={{ color: TEAL }}>{b.heading}</p>
+                  {b.paragraphs.map((t, i) => <p key={i} className="text-sm text-[#4B5563] mt-1">{t}</p>)}
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+
+        {/* Timeline + Test Strategy */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Card>
+            <H2>Timeline</H2>
+            <p className="font-semibold text-sm">{m.guidance.timeline.title}</p>
+            <p className="text-sm text-[#4B5563] mt-1">{m.guidance.timeline.body}</p>
+          </Card>
+          <Card>
+            <H2>Test Strategy</H2>
+            <p className="text-sm text-[#4B5563]">{m.guidance.testStrategy.body}</p>
+            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
+              <p className="text-sm mt-2"><span className="font-semibold">Schools accepting JD-Next:</span> {m.guidance.testStrategy.jdNextSchools.join(', ')}</p>
+            )}
+          </Card>
+        </div>
+
+        {/* Recommender Strategy */}
+        <Card>
+          <H2>Recommender Strategy</H2>
+          <div className="space-y-4 text-sm text-[#4B5563]">{m.guidance.recommender.map((t, i) => <p key={i}>{t}</p>)}</div>
+        </Card>
 
         <p className="text-xs text-[#4B5563] border-t pt-3" style={{ borderColor: GOLD }}>{REPORT_DISCLAIMER}</p>
 

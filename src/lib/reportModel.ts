@@ -74,6 +74,7 @@ export function percentilePosition(score: number | null, range: { p25: number; p
 export const noOtherSchools = (state: string): string => `No other schools list ${state} among their three largest employment states with at least 10% of employed graduates.`;
 
 export interface ProfileItem { label: string; value: string }
+export interface ProfileGroup { title: string; items: ProfileItem[] }
 export interface ComparisonRow {
   id: string; name: string;
   gpa: { p25: number; p50: number; p75: number; student: number | null };
@@ -88,6 +89,7 @@ export interface RecommenderRow { relationship: string; strength: string; name: 
 export interface ReportModel {
   generatedOn: string;
   profile: ProfileItem[];
+  profileGroups: ProfileGroup[];
   readiness: { level: ScoringResult['readinessLevel']; segment: 1 | 2 | 3; why: string };
   strategy: { title: string; body: string; timeline: string };
   schoolSummary: { total: number; belowGpa25: number; belowLsat25: number | null; jdNextAccepted: number; unmatched: string[] };
@@ -116,9 +118,29 @@ export interface ReportGuidance {
 const NP = 'Not provided';
 const v = (x: unknown) => (x === undefined || x === null || String(x).trim() === '' ? NP : String(x).trim());
 
-function firstSentence(t: string): string {
-  const m = t.match(/^.*?[.!?](?=\s|$)/);
-  return (m ? m[0] : t).trim();
+// Display-only trace of getReadiness's predicates and bounded, one-step adjustments.
+// The scorer remains the authority for the final level; this never feeds back into it.
+export function readinessReason(sd: StudentData): string {
+  const levels = ['Needs Preparation', 'Developing', 'High'];
+  let index = sd.cumulativeGPA >= 3.7 ? 2 : sd.cumulativeGPA >= 3.3 ? 1 : 0;
+  const parts = [`GPA ${sd.cumulativeGPA.toFixed(2)} sets the starting level at ${levels[index]}`];
+  const down = [
+    sd.testStatus === 'None' && (sd.plannedTestTiming === 'Within 3 months' || sd.plannedTestTiming === '6 months') ? 'no test with testing planned within six months' : '',
+    (sd.riskFlags ?? []).filter(f => f && f !== 'None').length >= 2 ? 'multiple academic risk flags' : '',
+    sd.whyLawSchool.length < 50 ? 'a motivation statement under 50 characters' : '',
+  ].filter(Boolean);
+  if (down.length) {
+    parts.push(`${formatList(down)} ${index > 0 ? 'moves it down one step' : 'leaves it at the lowest level'}`);
+    index = Math.max(0, index - 1);
+  }
+  const up = [
+    sd.lsatScore && sd.lsatScore >= 165 ? `LSAT ${sd.lsatScore}` : '',
+    sd.jdNextScore && sd.jdNextScore >= 300 ? `JD-Next ${sd.jdNextScore}` : '',
+    sd.hasGraduateDegree && sd.graduateGPA && sd.graduateGPA >= 3.5 ? `graduate GPA ${sd.graduateGPA.toFixed(2)}` : '',
+    sd.whyLawSchool.length >= 100 && sd.practiceAreaInterest.length > 0 && !sd.practiceAreaInterest.includes('Unsure') ? 'a clear motivation statement with specific practice interests' : '',
+  ].filter(Boolean);
+  if (up.length) parts.push(`${formatList(up)} ${index < 2 ? 'moves it up one step' : 'leaves it at the highest level'}`);
+  return `${parts.join('; ')}.`;
 }
 
 const practiceAreaSubjects: Record<string, string> = {
@@ -249,25 +271,30 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
     .filter((s): s is string => !!s && s !== 'No preference');
   const flags = (sd.riskFlags ?? []).filter(f => f && f !== 'None');
 
-  const tests: string[] = [];
-  if (sd.lsatScore) tests.push(`LSAT ${sd.lsatScore}${sd.lsatDate ? ` (${sd.lsatDate})` : ''}`);
-  if (sd.greScore) tests.push(`GRE ${sd.greScore}${sd.greDate ? ` (${sd.greDate})` : ''}`);
-  if (tests.length === 0) tests.push(sd.testStatus === 'Planned' ? `Planned${sd.plannedTestTiming ? ` — ${sd.plannedTestTiming}` : ''}` : 'None on file');
-
-  const profile: ProfileItem[] = [
+  const profileGroups: ProfileGroup[] = [
+    { title: 'Background', items: [
     { label: 'College/University', value: v(sd.undergraduateInstitution) },
     { label: 'Graduation', value: `${v(sd.graduationYear)} · ${v(sd.currentYear)}` },
-    { label: 'Intended start', value: sd.intendedStartYear ? String(sd.intendedStartYear) : 'Not sure yet' },
-    { label: 'Application timing', value: v(sd.applicationTimingIntent) },
+    { label: 'Major / Minor', value: `${v(sd.majors)} / ${sd.minors?.trim() ? sd.minors : 'None'}` },
     { label: 'Cumulative GPA', value: gpa ? gpa.toFixed(2) : NP },
     { label: 'Major GPA', value: sd.majorGPA ? Number(sd.majorGPA).toFixed(2) : NP },
-    { label: 'Major / Minor', value: `${v(sd.majors)} / ${sd.minors?.trim() ? sd.minors : 'None'}` },
-    { label: 'Testing', value: tests.join('; ') },
-    { label: 'JD-Next', value: sd.jdNextScore ? `${sd.jdNextScore}${sd.jdNextDate ? ` (${sd.jdNextDate})` : ''}` : 'None on file' },
-    { label: 'Practice interests', value: (sd.practiceAreaInterest ?? []).join(', ') || NP },
-    { label: 'Preferred states', value: preferredStates.join(', ') || 'No preference' },
-    { label: 'Résumé / Addendum', value: `Résumé: not on file · Addendum: ${v(sd.addendumNeeded)}` },
+    ] },
+    { title: 'Testing', items: [
+      { label: 'LSAT', value: sd.lsatScore ? `${sd.lsatScore}${sd.lsatDate ? ` (${sd.lsatDate})` : ''}` : 'Not taken' },
+      { label: 'JD-Next score', value: sd.jdNextScore ? String(sd.jdNextScore) : 'None on file' },
+    ] },
+    { title: 'Plans', items: [
+      { label: 'Intended Start', value: sd.intendedStartYear ? String(sd.intendedStartYear) : 'Not sure yet' },
+      { label: 'Application Timing', value: v(sd.applicationTimingIntent) },
+      { label: 'Practice Interests', value: (sd.practiceAreaInterest ?? []).join(', ') || NP },
+      { label: 'Preferred States', value: preferredStates.map(stateCode).join(', ') || 'No preference' },
+    ] },
+    { title: 'Application status', items: [
+      { label: 'Résumé', value: 'Not on file' },
+      { label: 'Addendum', value: v(sd.addendumNeeded) },
+    ] },
   ];
+  const profile = profileGroups.flatMap(group => group.items);
 
   const segment = r.readinessLevel === 'High' ? 3 : r.readinessLevel === 'Developing' ? 2 : 1;
 
@@ -375,8 +402,8 @@ export function buildReportModel(sd: StudentData, r: ScoringResult, now: Date = 
 
   return {
     generatedOn: now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }),
-    profile,
-    readiness: { level: r.readinessLevel, segment, why: firstSentence(r.readinessExplanation) },
+    profile, profileGroups,
+    readiness: { level: r.readinessLevel, segment, why: readinessReason(sd) },
     strategy: { title: r.strategyRecommendation, body: r.strategyExplanation, timeline: `${r.timelineRecommendation}. ${r.timelineRationale}` },
     schoolSummary: { total: schools.length, belowGpa25, belowLsat25, jdNextAccepted, unmatched: r.unmatchedSchools ?? [] },
     strengths, toDiscuss, rows, preferredStates, ownWords, recommenders,

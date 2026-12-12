@@ -21,7 +21,7 @@ const s = StyleSheet.create({
   headerRight: { flex: 1, textAlign: 'right', color: '#E5E7EB', fontSize: 10, lineHeight: 1.25 },
   footer: { position: 'absolute', top: 774, height: 18, left: 10, right: 10, borderTopWidth: 0.5, borderTopColor: TEAL, paddingTop: 4, flexDirection: 'row', justifyContent: 'space-between', color: MUTED, fontSize: 10, lineHeight: 1.2 },
   h2: { fontSize: 12, lineHeight: 1.25, fontFamily: 'Helvetica-Bold', color: TEAL, marginBottom: 8 },
-  box: { borderWidth: 0.5, borderColor: TINT2, borderRadius: 3, padding: 12, marginBottom: 15 },
+  box: { borderWidth: 0.5, borderColor: TINT2, borderRadius: 3, padding: 12, marginBottom: 12 },
   row: { flexDirection: 'row' },
   label: { fontSize: 10, lineHeight: 1.25, color: MUTED, textTransform: 'uppercase', marginBottom: 3 },
   tableLabel: { fontSize: 10, lineHeight: 1.25, color: MUTED, textTransform: 'uppercase' },
@@ -31,7 +31,7 @@ const s = StyleSheet.create({
 
 function SchoolRow({ r, preferred }: { r: ComparisonRow; preferred: string }) {
   return (
-    <View wrap={false} style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: TINT, paddingVertical: 7.5 }]}>
+    <View wrap={false} style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: TINT, paddingVertical: 1 }]}>
       <Text style={{ width: 142, fontFamily: 'Helvetica-Bold', paddingRight: 4 }}>{r.name}</Text>
       <View style={{ width: 104, paddingRight: 4 }}>
         <Text>{r.gpa.p25.toFixed(2)} / {r.gpa.p50.toFixed(2)} / {r.gpa.p75.toFixed(2)}</Text>
@@ -55,7 +55,6 @@ function SchoolRow({ r, preferred }: { r: ComparisonRow; preferred: string }) {
 }
 
 export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; studentName: string; logoUrl?: string }) {
-  const segColors = [1, 2, 3].map(i => (i <= m.readiness.segment ? TEAL : TINT));
   const pref = m.preferredStates.map(stateCode).join(', ');
   return (
     <Document title={`Pre-Law Advising Report — ${studentName}`}>
@@ -68,37 +67,34 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
         <Text fixed style={{ position: 'absolute', top: 773, left: 10, fontSize: 10, color: MUTED }}>Pre-Law Advising Intake Form by JD-Next | jdnext.org</Text>
         <Text fixed style={{ position: 'absolute', top: 773, right: 10, fontSize: 10, color: MUTED }} render={({ pageNumber, totalPages }) => `Page ${pageNumber} of ${totalPages}`} />
 
-        {/* Profile strip */}
-        <View wrap={false} style={[s.box, { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#F4F8F8' }]}>
-          {m.profile.map((p, i) => (
-            <View key={p.label} style={{ width: ['24%', '22%', '24%', '30%'][i % 4], paddingRight: 6 }}>
-              <Text style={[s.label, { marginBottom: 0 }]}>{p.label}</Text>
-              <Text>{p.value}</Text>
+        {/* Four labeled profile groups; paired fields retain label-above-value layout. */}
+        <View wrap={false} style={[s.box, { backgroundColor: '#F4F8F8' }]}>
+          {[['Background', 'Plans'], ['Testing', 'Application status']].map((titles, row) => (
+            <View key={row} style={[s.row, { gap: 16, marginTop: row ? 10.5 : 0 }]}>
+              {titles.map(title => {
+                const group = m.profileGroups.find(g => g.title === title)!;
+                return <View key={title} style={{ flex: title === 'Background' ? 1.25 : 1 }}>
+                  <Text style={[s.bold, { color: TEAL, marginBottom: 6 }]}>{title}</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {group.items.map((p, index) => (
+                      <View key={p.label} style={{ width: title === 'Background' && index === 0 ? '100%' : '50%', paddingRight: 6, marginBottom: index < group.items.length - 2 ? 10.5 : 0 }}>
+                        <Text style={s.label}>{p.label}</Text>
+                        <Text style={{ fontSize: 12 }}>{p.value}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>;
+              })}
             </View>
           ))}
         </View>
 
-        {/* Tiles */}
-        <View wrap={false} style={[s.row, { gap: 12, marginBottom: 15 }]}>
-          <View style={[s.box, { flex: 0.8, marginBottom: 0 }]}>
-            <Text style={s.label}>Readiness Level</Text>
-            <Text style={[s.bold, { fontSize: 11, color: TEAL }]}>{m.readiness.level}</Text>
-            <View style={[s.row, { gap: 3, marginVertical: 3 }]}>
-              {segColors.map((c, i) => <View key={i} style={{ flex: 1, height: 4, backgroundColor: c }} />)}
-            </View>
-            <Text style={{ color: MUTED }}>{m.readiness.why}</Text>
+        <View wrap={false} style={{ marginBottom: 12 }}>
+          <View style={[s.row, { gap: 12 }]}>
+            <Text style={[s.bold, { color: TEAL, fontSize: 12, flex: 1.4 }]}>Readiness Level: {m.readiness.level}</Text>
+            <Text style={[s.bold, { color: TEAL, fontSize: 12, flex: 1 }]}>Strategy: {m.strategy.title}</Text>
           </View>
-          <View style={[s.box, { flex: 1.85, marginBottom: 0 }]}>
-            <Text style={s.label}>Strategy</Text>
-            <Text style={[s.bold, { fontSize: 11, color: TEAL, marginBottom: 3 }]}>{m.strategy.title}</Text>
-            <Text style={{ color: MUTED }}>{m.strategy.body}</Text>
-          </View>
-          <View style={[s.box, { flex: 0.85, marginBottom: 0 }]}>
-            <Text style={s.label}>School List ({m.schoolSummary.total})</Text>
-            <Text>Below GPA 25th: <Text style={s.bold}>{m.schoolSummary.belowGpa25}</Text></Text>
-            <Text>Below LSAT 25th: <Text style={s.bold}>{m.schoolSummary.belowLsat25 ?? 'No LSAT'}</Text></Text>
-            <Text>JD-Next accepted: <Text style={s.bold}>{m.schoolSummary.jdNextAccepted}</Text></Text>
-          </View>
+          <Text style={{ color: MUTED, marginTop: 4.5 }}>{m.readiness.why}</Text>
         </View>
 
         {/* Strengths / discuss */}
@@ -113,31 +109,9 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
           </View>
         </View>
 
-        {/* Timeline + Test Strategy */}
-        <View wrap={false} style={[s.row, { gap: 12, marginBottom: 15 }]}>
-          <View style={[s.box, { flex: 1, marginBottom: 0 }]}>
-            <Text style={s.h2}>Timeline</Text>
-            <Text style={[s.bold, { marginBottom: 3 }]}>{m.guidance.timeline.title}</Text>
-            <Text>{m.guidance.timeline.body}</Text>
-          </View>
-          <View style={[s.box, { flex: 1, marginBottom: 0 }]}>
-            <Text style={s.h2}>Test Strategy</Text>
-            <Text>{m.guidance.testStrategy.body}</Text>
-            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
-              <Text style={{ marginTop: 8 }}><Text style={s.bold}>Schools accepting JD-Next: </Text>{m.guidance.testStrategy.jdNextSchools.join(', ')}</Text>
-            )}
-          </View>
-        </View>
-
-        {/* Recommender Strategy */}
-        <View wrap={false} style={s.box}>
-          <Text style={s.h2}>Recommender Strategy</Text>
-          {m.guidance.recommender.map((t, i) => <Text key={i} style={{ marginBottom: 10.5 }}>{t}</Text>)}
-        </View>
-
         {/* Comparison and placement tables */}
         {/* Comparison table */}
-        <View wrap={false} style={s.box}>
+        <View wrap={false} style={[s.box, { paddingVertical: 6, marginBottom: 0 }]}>
           <Text style={[s.h2, { marginBottom: 0 }]}>School Profile Comparison</Text>
           <View style={[s.row, { borderBottomWidth: 0.75, borderBottomColor: TEAL }]}>
             {[['School', 142], ['GPA\n25th / 50th / 75th', 104], ['LSAT\n25th / 50th / 75th', 100], ['Test path', 76], ['Where graduates practice', 146]].map(([h, w]) => (
@@ -163,7 +137,7 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
                 </View>
                 {m.placement.rows.map(p => (
                   <View key={p.state + p.school} wrap={false} style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: TINT, paddingVertical: 4.5 }]}>
-                    <Text style={{ width: 60, paddingRight: 4 }}>{p.state}</Text>
+                    <Text style={{ width: 60, paddingRight: 4 }}>{stateCode(p.state)}</Text>
                     <Text style={{ width: 150, paddingRight: 4 }}>{p.school}</Text>
                     <Text style={{ width: 110, paddingRight: 4 }}>{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</Text>
                     <Text style={{ width: 70, paddingRight: 4 }}>{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</Text>
@@ -177,18 +151,6 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
             )}
             {m.placement.statesWithoutRows.map(st => <Text style={{ marginTop: 8 }} key={st}>{noOtherSchools(st)}</Text>)}
             <Text style={{ color: MUTED, marginTop: 8 }}>Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</Text>
-          </View>
-        )}
-
-        {m.guidance.strengthen && (
-          <View wrap={false} style={s.box}>
-            <Text style={s.h2}>How to Strengthen Your Application Before You Apply</Text>
-            {m.guidance.strengthen.map(b => (
-              <View key={b.heading} style={{ marginBottom: 10.5 }}>
-                <Text style={[s.bold, { color: TEAL, marginBottom: 3 }]}>{b.heading}</Text>
-                {b.paragraphs.map((t, i) => <Text key={i} style={{ marginTop: 6 }}>{t}</Text>)}
-              </View>
-            ))}
           </View>
         )}
 
@@ -214,7 +176,7 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
         </View>
 
         {/* Agenda + Action plan */}
-        <View wrap={false} style={[s.row, { gap: 12, marginBottom: 15 }]}>
+        <View wrap={false} style={[s.row, { gap: 12, marginBottom: 12 }]}>
           <View style={[s.box, { flex: 1, marginBottom: 0 }]}>
             <Text style={s.h2}>Your Meeting Agenda</Text>
             {m.agenda.map((a, i) => <Text key={i} style={{ marginBottom: 4 }}>{i + 1}. {a}</Text>)}
@@ -233,6 +195,40 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
               </View>
             ))}
           </View>
+        </View>
+
+        {m.guidance.strengthen && (
+          <View wrap={false} style={s.box}>
+            <Text style={s.h2}>How to Strengthen Your Application Before You Apply</Text>
+            {m.guidance.strengthen.map(b => (
+              <View key={b.heading} style={{ marginBottom: 10.5 }}>
+                <Text style={[s.bold, { color: TEAL, marginBottom: 3 }]}>{b.heading}</Text>
+                {b.paragraphs.map((t, i) => <Text key={i} style={{ marginTop: 6 }}>{t}</Text>)}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* Timeline + Test Strategy */}
+        <View wrap={false} style={[s.row, { gap: 12, marginBottom: 12 }]}>
+          <View style={[s.box, { flex: 1, marginBottom: 0 }]}>
+            <Text style={s.h2}>Timeline</Text>
+            <Text style={[s.bold, { marginBottom: 3 }]}>{m.guidance.timeline.title}</Text>
+            <Text>{m.guidance.timeline.body}</Text>
+          </View>
+          <View style={[s.box, { flex: 1, marginBottom: 0 }]}>
+            <Text style={s.h2}>Test Strategy</Text>
+            <Text>{m.guidance.testStrategy.body}</Text>
+            {m.guidance.testStrategy.jdNextSchools.length > 0 && (
+              <Text style={{ marginTop: 8 }}><Text style={s.bold}>Schools accepting JD-Next: </Text>{m.guidance.testStrategy.jdNextSchools.join(', ')}</Text>
+            )}
+          </View>
+        </View>
+
+        {/* Recommender Strategy */}
+        <View wrap={false} style={s.box}>
+          <Text style={s.h2}>Recommender Strategy</Text>
+          {m.guidance.recommender.map((t, i) => <Text key={i} style={{ marginBottom: 10.5 }}>{t}</Text>)}
         </View>
 
         <Text wrap={false} style={{ color: MUTED }}>{REPORT_DISCLAIMER}</Text>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildReportModel, placementSectionTitle, schoolPracticeStates, stateCode, normalSchoolName, percentilePosition, buildPlacementByState } from '@/lib/reportModel';
+import { buildReportModel, readinessReason, placementSectionTitle, schoolPracticeStates, stateCode, normalSchoolName, percentilePosition, buildPlacementByState } from '@/lib/reportModel';
 import { calculateScores } from '@/lib/scoringEngine';
 import { StudentData } from '@/types/intake';
 
@@ -45,6 +45,47 @@ describe('report model', () => {
   });
   it('labels only the report profile school as College/University', () => {
     expect(m.profile[0]).toEqual({ label: 'College/University', value: 'University of New Mexico' });
+  });
+});
+
+describe('readiness factor explanation', () => {
+  it('explains Jordan’s GPA starting level and LSAT adjustment without changing the result', () => {
+    expect(readinessReason(base)).toBe('GPA 3.20 sets the starting level at Needs Preparation; LSAT 165 moves it up one step.');
+    expect(calculateScores(base).readinessLevel).toBe('Developing');
+  });
+  it.each([
+    [3.2, 'Needs Preparation'], [3.3, 'Developing'], [3.7, 'High'],
+  ])('explains the unadjusted starting level for GPA %s', (gpa, level) => {
+    const sd = { ...base, cumulativeGPA: gpa, lsatScore: undefined };
+    expect(readinessReason(sd)).toBe(`GPA ${gpa.toFixed(2)} sets the starting level at ${level}.`);
+    expect(calculateScores(sd).readinessLevel).toBe(level);
+  });
+  it.each([
+    [{ testStatus: 'None', plannedTestTiming: '6 months' }, 'no test with testing planned within six months'],
+    [{ riskFlags: ['Low early GPA', 'Academic probation'] }, 'multiple academic risk flags'],
+    [{ whyLawSchool: 'Unsure' }, 'a motivation statement under 50 characters'],
+  ])('explains each downgrade factor %j', (changes, reason) => {
+    const sd = { ...base, cumulativeGPA: 3.4, lsatScore: undefined, ...changes } as StudentData;
+    expect(readinessReason(sd)).toContain(`${reason} moves it down one step`);
+    expect(calculateScores(sd).readinessLevel).toBe('Needs Preparation');
+  });
+  it.each([
+    [{ jdNextScore: 300 }, 'JD-Next 300'],
+    [{ hasGraduateDegree: true, graduateGPA: 3.5 }, 'graduate GPA 3.50'],
+    [{ whyLawSchool: 'Civil rights litigation is my goal because I want to protect voting rights and fair treatment in my community.' }, 'a clear motivation statement with specific practice interests'],
+  ])('explains each alternative upgrade factor %j', (changes, reason) => {
+    const sd = { ...base, lsatScore: undefined, ...changes };
+    expect(readinessReason(sd)).toContain(`${reason} moves it up one step`);
+    expect(calculateScores(sd).readinessLevel).toBe('Developing');
+  });
+  it('combines factors into one downgrade and one upgrade, in scoring order', () => {
+    const sd = { ...base, cumulativeGPA: 3.4, riskFlags: ['Low early GPA', 'Academic probation'], whyLawSchool: 'Unsure', jdNextScore: 300 } as StudentData;
+    expect(readinessReason(sd)).toBe('GPA 3.40 sets the starting level at Developing; multiple academic risk flags and a motivation statement under 50 characters moves it down one step; LSAT 165 and JD-Next 300 moves it up one step.');
+    expect(calculateScores(sd).readinessLevel).toBe('Developing');
+  });
+  it('explains capped adjustments at the lowest and highest levels', () => {
+    expect(readinessReason({ ...base, lsatScore: undefined, whyLawSchool: 'Unsure' })).toContain('leaves it at the lowest level');
+    expect(readinessReason({ ...base, cumulativeGPA: 3.7 })).toContain('leaves it at the highest level');
   });
 });
 

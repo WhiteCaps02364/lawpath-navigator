@@ -9,3 +9,5 @@
 
 - Report employment states, percentile labels, and school-name normalization are display-only helpers in reportModel.ts; never feed them back into scoring. Why: presentation fixes must not change readiness or strategy decisions.
 - ReportPdf disables hyphenation globally and keeps cards/tables unwrapped with a minimum 10pt font. Why: selectable exports must remain readable and intact.
+
+- Readiness factor explanations in reportModel mirror scorer predicates for display only; test bounded one-step adjustments and never feed them into scoring. Why: explain the existing result without changing decisions.
