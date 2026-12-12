@@ -49,19 +49,20 @@ function Row({ r, preferred }: { r: ComparisonRow; preferred: string }) {
       <td className="py-2 pr-3 min-w-[120px]">
         <RangeBar {...r.gpa} scale={GPA_SCALE} label={`GPA range for ${r.name}`} />
         <p className="text-[11px] text-[#4B5563] mt-1">{r.gpa.p25.toFixed(2)} / {r.gpa.p50.toFixed(2)} / {r.gpa.p75.toFixed(2)}</p>
+        <p className="text-[11px] text-[#4B5563]">You: {r.gpa.student != null ? r.gpa.student.toFixed(2) : 'Not provided'}</p>
       </td>
       <td className="py-2 pr-3 min-w-[120px]">
         <RangeBar {...r.lsat} scale={LSAT_SCALE} label={`LSAT range for ${r.name}`} />
         <p className="text-[11px] text-[#4B5563] mt-1">{r.lsat.p25} / {r.lsat.p50} / {r.lsat.p75}</p>
+        <p className="text-[11px] text-[#4B5563]">You: {r.lsat.student ?? 'Not taken'}</p>
       </td>
-      <td className="py-2 pr-3">
-        <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${r.testPath === 'JD-Next accepted' ? 'text-white' : 'bg-[#CCD9D9] text-[#026062]'}`} style={r.testPath === 'JD-Next accepted' ? { background: '#8A6D1F' } : undefined}>{r.testPath}</span>
+      <td className="py-2 pr-3 text-[11px] whitespace-nowrap">
+        {r.testPath === 'JD-Next accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT / GRE</> : 'LSAT / GRE'}
       </td>
       <td className="py-2 pr-3 text-sm">
         <p className="font-medium text-foreground">{r.practiceRegion}{r.overlapsPreferred && <span className="text-[#026062]"> · matches your states</span>}</p>
         <p className="text-[11px] text-[#4B5563]">You: {preferred || 'No preference'}</p>
       </td>
-      <td className="py-2 text-right font-semibold">{r.employment}%</td>
     </tr>
   );
 }
@@ -195,7 +196,10 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
         <Card>
           <H2>School Profile Comparison</H2>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[800px] table-fixed text-sm">
+              <colgroup>
+                {[0, 1, 2, 3, 4].map(i => <col key={i} style={{ width: '20%' }} />)}
+              </colgroup>
               <thead>
                 <tr className="text-left text-[10px] uppercase tracking-wide text-[#4B5563]">
                   <th className="pb-1.5 pr-3 font-medium">School</th>
@@ -203,13 +207,12 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
                   <th className="pb-1.5 pr-3 font-medium">LSAT 25 / 50 / 75</th>
                   <th className="pb-1.5 pr-3 font-medium">Test path</th>
                   <th className="pb-1.5 pr-3 font-medium">Where graduates practice</th>
-                  <th className="pb-1.5 font-medium text-right">Employment</th>
                 </tr>
               </thead>
               <tbody>
                 {m.rows.map(r => <Row key={r.id} r={r} preferred={preferred} />)}
                 {m.schoolSummary.unmatched.map(u => (
-                  <tr key={u} className="border-t border-[#CCD9D9]"><td colSpan={6} className="py-2 text-[#4B5563]">{u} — no ABA 509 data on file yet.</td></tr>
+                  <tr key={u} className="border-t border-[#CCD9D9]"><td colSpan={5} className="py-2 text-[#4B5563]">{u} — no ABA 509 data on file yet.</td></tr>
                 ))}
               </tbody>
             </table>
@@ -250,7 +253,9 @@ export function ResultsView({ results, studentData, onStartOver }: ResultsViewPr
                         <td className="py-2 pr-3">{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</td>
                         <td className="py-2 pr-3">{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</td>
                         <td className="py-2 pr-3">{p.lsatMedian ?? 'Not on file'}</td>
-                        <td className="py-2">{p.testTag ?? 'Not on file'}</td>
+                        <td className="py-2 whitespace-nowrap">
+                          {p.testTag == null ? 'Not on file' : p.testTag === 'JD-Next Accepted' ? <><span className="font-bold" style={{ color: GOLD }}>JD-NEXT</span> / LSAT / GRE</> : 'LSAT / GRE'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

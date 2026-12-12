@@ -11,7 +11,7 @@ export const JD_NEXT_URL = 'https://jdnext.org';
 export const LSAT_URL = 'https://www.lsac.org/lsat/lsat-dates-deadlines-score-release-dates';
 export const ABA_EMPLOYMENT_URL = 'https://www.abarequireddisclosures.org/employmentOutcomes';
 
-export const REPORT_DISCLAIMER = `School figures are from ABA Standard 509 required disclosures (${ABA_DATA_YEAR}). "Employment" is total graduates employed (all job types), as a share of the class, ten months after graduation, from each school's ABA Employment Summary Report. "Where graduates practice" is the region where most graduates are employed. This report is a statistical comparison to guide planning — it does not predict admission outcomes. Verify current figures at abarequireddisclosures.org.`;
+export const REPORT_DISCLAIMER = `School figures are from ABA Standard 509 required disclosures (${ABA_DATA_YEAR}). "Where graduates practice" is the region where most graduates are employed. This report is a statistical comparison to guide planning — it does not predict admission outcomes. Verify current figures at abarequireddisclosures.org.`;
 
 const STATE_TO_REGION: Record<string, string> = {
   'New York': 'Northeast', 'Massachusetts': 'Northeast', 'Connecticut': 'Northeast',

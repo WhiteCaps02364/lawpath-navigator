@@ -1,6 +1,6 @@
-# Pre-Law Advising Report updates
+# School table updates
 
-- [x] Rename only the report profile label to “College/University” and inventory other undergraduate-school labels.
-- [x] Rename the placement section and all cross-references with one-, two-, and three-state titles.
-- [x] Increase report spacing and readability on screen and in the PDF without changing scoring or other content.
-- [x] Run focused tests and verify the screen and PDF, including page count and unsplit cards.
+- [x] Remove Employment from School Profile Comparison and remove its report-footnote definition.
+- [x] Reallocate the five remaining columns and add student GPA/LSAT lines under the bars.
+- [x] Use the shared JD-NEXT / LSAT / GRE wording with bold gold JD-NEXT in both school tables.
+- [x] Verify the screen tables and PDF width, page breaks, and page count.

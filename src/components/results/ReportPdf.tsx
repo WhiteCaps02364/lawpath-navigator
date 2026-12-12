@@ -27,14 +27,14 @@ const s = StyleSheet.create({
 });
 
 function Bar({ p25, p50, p75, student, scale }: { p25: number; p50: number; p75: number; student: number | null; scale: { min: number; max: number } }) {
-  const W = 64;
+  const W = 73.6;
   const x = (n: number) => (pct(n, scale) / 100) * W;
   return (
-    <View style={{ width: W, height: 10, backgroundColor: '#F1F5F5', position: 'relative', marginTop: 3, marginBottom: 3 }}>
-      <View style={{ position: 'absolute', left: x(p25), width: x(p75) - x(p25), top: 1, height: 8, backgroundColor: TINT2 }} />
-      <View style={{ position: 'absolute', left: x(p50) - 0.5, width: 1, top: 0, height: 10, backgroundColor: TEAL }} />
+    <View style={{ width: W, height: 5, backgroundColor: '#F1F5F5', position: 'relative' }}>
+      <View style={{ position: 'absolute', left: x(p25), width: x(p75) - x(p25), top: 1, height: 3, backgroundColor: TINT2 }} />
+      <View style={{ position: 'absolute', left: x(p50) - 0.5, width: 1, top: 0, height: 5, backgroundColor: TEAL }} />
       {student != null && (
-        <View style={{ position: 'absolute', left: x(student) - 3, top: 2, width: 6, height: 6, backgroundColor: GOLD, transform: 'rotate(45deg)' }} />
+        <View style={{ position: 'absolute', left: x(student) - 2.5, top: 0, width: 5, height: 5, backgroundColor: GOLD, transform: 'rotate(45deg)' }} />
       )}
     </View>
   );
@@ -43,18 +43,21 @@ function Bar({ p25, p50, p75, student, scale }: { p25: number; p50: number; p75:
 function SchoolRow({ r, preferred }: { r: ComparisonRow; preferred: string }) {
   return (
     <View wrap={false} style={[s.row, { borderBottomWidth: 0.5, borderBottomColor: TINT }]}>
-      <Text style={{ width: 168, fontFamily: 'Helvetica-Bold', paddingRight: 4 }}>{r.name}</Text>
-      <View style={{ width: 80 }}>
+      <Text style={{ width: 177.6, fontFamily: 'Helvetica-Bold', paddingRight: 4 }}>{r.name}</Text>
+      <View style={{ width: 89.6 }}>
         <Bar {...r.gpa} scale={GPA_SCALE} />
         <Text>{r.gpa.p25.toFixed(2)} / {r.gpa.p50.toFixed(2)} / {r.gpa.p75.toFixed(2)}</Text>
+        <Text style={{ color: MUTED }}>You: {r.gpa.student != null ? r.gpa.student.toFixed(2) : 'Not provided'}</Text>
       </View>
-      <View style={{ width: 80 }}>
+      <View style={{ width: 89.6 }}>
         <Bar {...r.lsat} scale={LSAT_SCALE} />
         <Text>{r.lsat.p25} / {r.lsat.p50} / {r.lsat.p75}</Text>
+        <Text style={{ color: MUTED }}>You: {r.lsat.student ?? 'Not taken'}</Text>
       </View>
-      <Text style={{ width: 52, paddingRight: 4 }}>{r.testPath}</Text>
-      <Text style={{ width: 140, paddingRight: 4 }}>{r.practiceRegion}{r.overlapsPreferred ? ' (matches your states)' : ''}{'\n'}<Text style={{ color: MUTED }}>You: {preferred || 'No preference'}</Text></Text>
-      <Text style={{ width: 48, textAlign: 'right' }}>{r.employment}%</Text>
+      <Text style={{ width: 61.6, paddingRight: 4 }}>
+        {r.testPath === 'JD-Next accepted' ? <><Text style={{ color: GOLD, fontFamily: 'Helvetica-Bold' }}>JD-NEXT</Text> / LSAT / GRE</> : 'LSAT / GRE'}
+      </Text>
+      <Text style={{ width: 149.6, paddingRight: 4 }}>{r.practiceRegion}{r.overlapsPreferred ? ' (matches your states)' : ''}{'\n'}<Text style={{ color: MUTED }}>You: {preferred || 'No preference'}</Text></Text>
     </View>
   );
 }
@@ -120,12 +123,14 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
           </View>
         </View>
 
+        {/* Comparison and placement tables */}
+        <View style={{ rowGap: 15, marginBottom: 15 }}>
         {/* Comparison table */}
-        <View wrap={false} style={s.box}>
+        <View wrap={false} style={[s.box, { marginBottom: 0 }]}>
           <Text style={[s.h2, { marginBottom: 0 }]}>School Profile Comparison</Text>
           <View style={[s.row, { borderBottomWidth: 0.75, borderBottomColor: TEAL }]}>
-            {[['School', 168], ['GPA 25/50/75', 80], ['LSAT 25/50/75', 80], ['Test path', 52], ['Where graduates practice', 140], ['Employment', 48]].map(([h, w]) => (
-              <Text key={h as string} style={[s.tableLabel, { width: w as number, paddingRight: h === 'Employment' ? 0 : 4, textAlign: h === 'Employment' ? 'right' : 'left' }]}>{h}</Text>
+            {[['School', 177.6], ['GPA 25/50/75', 89.6], ['LSAT 25/50/75', 89.6], ['Test path', 61.6], ['Where graduates practice', 149.6]].map(([h, w]) => (
+              <Text key={h as string} style={[s.tableLabel, { width: w as number, paddingRight: 4 }]}>{h}</Text>
             ))}
           </View>
           {m.rows.map(r => <SchoolRow key={r.id} r={r} preferred={pref} />)}
@@ -135,7 +140,7 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
         </View>
 
         {m.placement && (
-          <View wrap={false} style={s.box}>
+          <View wrap={false} style={[s.box, { marginBottom: 0 }]}>
             <Text style={s.h2}>{m.placement.title}</Text>
             <Text>{PLACEMENT_INTRO}</Text>
             <Link src={ABA_EMPLOYMENT_URL} style={[s.link, { marginTop: 6 }]}>View the full ABA employment outcomes data</Link>
@@ -155,7 +160,9 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
                     <Text style={{ width: 110, paddingRight: 4 }}>{Math.round(p.share * 100)}% ({p.employedInState} of {p.employedTotal})</Text>
                     <Text style={{ width: 70, paddingRight: 4 }}>{p.gpaMedian != null ? p.gpaMedian.toFixed(2) : 'Not on file'}</Text>
                     <Text style={{ width: 75, paddingRight: 4 }}>{p.lsatMedian ?? 'Not on file'}</Text>
-                    <Text style={{ width: 75 }}>{p.testTag ?? 'Not on file'}</Text>
+                    <Text style={{ width: 75 }}>
+                      {p.testTag == null ? 'Not on file' : p.testTag === 'JD-Next Accepted' ? <><Text style={{ color: GOLD, fontFamily: 'Helvetica-Bold' }}>JD-NEXT</Text> / LSAT / GRE</> : 'LSAT / GRE'}
+                    </Text>
                   </View>
                 ))}
               </View>
@@ -164,6 +171,7 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
             <Text style={{ color: MUTED, marginTop: 8 }}>Share of employed graduates, ABA Employment Summary {m.placement.dataYear}. The ABA lists each school's three largest employment states.</Text>
           </View>
         )}
+        </View>
 
         {/* Timeline + Test Strategy */}
         <View wrap={false} style={[s.row, { gap: 12, marginBottom: 15 }]}>
