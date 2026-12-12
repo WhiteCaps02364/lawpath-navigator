@@ -3,10 +3,11 @@
 // shows on screen and in the PDF. It does not change any scoring.
 import { LawSchool, ScoringResult, StudentData } from '@/types/intake';
 import { abaEmployment } from '@/data/abaEmployment';
+import { abaAdmissions } from '@/data/abaAdmissions';
 import { lawSchools } from '@/data/lawSchools';
 
-// Update each year when the newest ABA 509 admission and employment data is loaded into src/data/lawSchools.ts.
-export const ABA_DATA_YEAR = '2025';
+// The single report data-year label follows the generated ABA First Year Class dataset.
+export const ABA_DATA_YEAR = abaAdmissions.year;
 export const JD_NEXT_URL = 'https://jdnext.org';
 export const LSAT_URL = 'https://www.lsac.org/lsat/lsat-dates-deadlines-score-release-dates';
 export const ABA_EMPLOYMENT_URL = 'https://www.abarequireddisclosures.org/employmentOutcomes';
@@ -105,7 +106,7 @@ function formatList(items: string[]): string {
 }
 const plain = (t: string) => t.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/⚠️\s*/g, '').trim();
 
-// ABA Employment Summary school name for each built-in school (admissions medians and JD-Next status live in lawSchools).
+// ABA Employment Summary school name for each built-in school and selected unmatched IDs.
 export const ABA_NAME_BY_ID: Record<string, string> = {
   yale: 'Yale University', stanford: 'Stanford University', harvard: 'Harvard University', columbia: 'Columbia University',
   chicago: 'Chicago, The University of', nyu: 'New York University', penn: 'Pennsylvania, University of',
@@ -147,11 +148,13 @@ export function buildPlacementByState(preferred: string[], selectedIds: string[]
       .filter(x => x.hit)
       .map(({ sc, hit }) => {
         const known = lawSchools.find(l => l.id === idByAba[sc.abaName]);
+        const admissions = abaAdmissions.schools.find(a => a.abaName === sc.abaName);
+        const acceptsJDNext = known ? known.acceptsJDNext : admissions ? admissions.jdNextEnrollees > 0 : null;
         return {
           state, school: known?.name ?? sc.abaName, employedInState: hit!.employed, employedTotal: sc.employed,
           share: hit!.employed / sc.employed,
-          gpaMedian: known ? known.gpa50 : null, lsatMedian: known ? known.lsat50 : null,
-          testTag: known ? (known.acceptsJDNext ? 'JD-Next Accepted' : 'LSAT Required') : null,
+          gpaMedian: admissions?.gpa50 ?? null, lsatMedian: admissions?.lsat50 ?? null,
+          testTag: acceptsJDNext == null ? null : acceptsJDNext ? 'JD-Next Accepted' : 'LSAT Required',
         } as PlacementRow;
       })
       .sort((a, b) => b.share - a.share)

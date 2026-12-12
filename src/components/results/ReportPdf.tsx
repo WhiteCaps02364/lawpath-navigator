@@ -80,8 +80,8 @@ export function ReportPdf({ m, studentName, logoUrl }: { m: ReportModel; student
 
         {/* Profile strip */}
         <View wrap={false} style={[s.box, { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: '#F4F8F8' }]}>
-          {m.profile.map(p => (
-            <View key={p.label} style={{ width: '25%', paddingRight: 6 }}>
+          {m.profile.map((p, i) => (
+            <View key={p.label} style={{ width: ['24%', '22%', '24%', '30%'][i % 4], paddingRight: 6 }}>
               <Text style={[s.label, { marginBottom: 0 }]}>{p.label}</Text>
               <Text>{p.value}</Text>
             </View>

@@ -25,13 +25,15 @@ const base: StudentData = {
 describe('report model', () => {
   const m = buildReportModel(base, calculateScores(base));
   it('counts schools below the GPA and LSAT 25th percentile', () => {
-    expect(m.schoolSummary.total).toBe(4);
+    expect(m.schoolSummary.total).toBe(5);
     expect(m.schoolSummary.belowGpa25).toBe(4);
     expect(m.schoolSummary.belowLsat25).toBe(3);
     expect(m.schoolSummary.jdNextAccepted).toBe(1);
   });
   it('lists schools with no ABA data instead of dropping them', () => {
-    expect(m.schoolSummary.unmatched).toEqual(['unm']);
+    const sd = { ...base, selectedSchools: ['harvard', 'not-a-school'] };
+    const unmatched = buildReportModel(sd, calculateScores(sd));
+    expect(unmatched.schoolSummary.unmatched).toEqual(['not-a-school']);
   });
   it('has a 4–5 item agenda and three action-plan groups', () => {
     expect(m.agenda.length).toBeGreaterThanOrEqual(4);
@@ -43,6 +45,36 @@ describe('report model', () => {
   });
   it('labels only the report profile school as College/University', () => {
     expect(m.profile[0]).toEqual({ label: 'College/University', value: 'University of New Mexico' });
+  });
+});
+
+describe('2025 ABA First Year Class admissions data', () => {
+  it('uses the published Harvard GPA and LSAT percentiles in the comparison table', () => {
+    const harvard = buildReportModel(base, calculateScores(base)).rows.find(row => row.id === 'harvard');
+    expect(harvard?.gpa).toMatchObject({ p25: 3.89, p50: 3.96, p75: 4.00, student: 3.2 });
+    expect(harvard?.lsat).toMatchObject({ p25: 171, p50: 174, p75: 176, student: 165 });
+  });
+  it('uses the published Arizona State GPA and LSAT percentiles in the comparison table', () => {
+    const asu = buildReportModel(base, calculateScores(base)).rows.find(row => row.id === 'asu');
+    expect(asu?.gpa).toMatchObject({ p25: 3.58, p50: 3.91, p75: 3.98 });
+    expect(asu?.lsat).toMatchObject({ p25: 158, p50: 165, p75: 167 });
+  });
+  it('matches the existing UNM selection ID to its published ABA percentiles', () => {
+    const model = buildReportModel(base, calculateScores(base));
+    const unm = model.rows.find(row => row.id === 'unm');
+    expect(unm?.gpa).toMatchObject({ p25: 3.12, p50: 3.56, p75: 3.82 });
+    expect(unm?.lsat).toMatchObject({ p25: 154, p50: 157, p75: 161 });
+    expect(model.schoolSummary.unmatched).toEqual([]);
+  });
+  it('fills placement-table admissions values from the same ABA dataset', () => {
+    const rows = buildReportModel(base, calculateScores(base)).placement!.rows;
+    const colorado = rows.find(row => row.school === 'Colorado, University of');
+    expect(colorado).toMatchObject({ gpaMedian: 3.81, lsatMedian: 164, testTag: 'LSAT Required' });
+    for (const row of rows) {
+      expect(row.gpaMedian).not.toBeNull();
+      expect(row.lsatMedian).not.toBeNull();
+      expect(row.testTag).not.toBeNull();
+    }
   });
 });
 

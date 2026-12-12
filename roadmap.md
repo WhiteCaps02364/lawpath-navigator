@@ -1,6 +1,6 @@
-# School table updates
+# ABA 509 admissions data import
 
-- [x] Remove Employment from School Profile Comparison and remove its report-footnote definition.
-- [x] Reallocate the five remaining columns and add student GPA/LSAT lines under the bars.
-- [x] Use the shared JD-NEXT / LSAT / GRE wording with bold gold JD-NEXT in both school tables.
-- [x] Verify the screen tables and PDF width, page breaks, and page count.
+- [x] Add a repeatable converter for the uploaded 2025 First Year Class workbook.
+- [x] Replace the built-in schools' hand-entered GPA and LSAT percentiles with the ABA figures.
+- [x] Populate placement-table admissions values for every matching ABA school and match the existing UNM selection ID.
+- [x] Add concrete data regression tests and verify the screen report and three-page real-text PDF.
