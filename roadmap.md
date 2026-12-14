@@ -1,6 +1,6 @@
-# Report profile and order revision
+# Advisor landing page copy revision
 
-- [x] Group profile fields and replace summary tiles with readiness/strategy lines.
-- [x] Generate a display-only readiness factor explanation; preserve scoring.
-- [x] Apply USPS codes in profile/table cells and reorder both report views.
-- [x] Verify report tests, on-screen presentation, and intact three-page Jordan PDF.
+- [x] Replace the hero, cards, trust strip, sharing line, and account-box copy.
+- [x] Add a public Jordan Rivera sample report using the existing fictional demo data.
+- [x] Remove Advisor Notes from advisor report views and verify no note storage remains.
+- [x] Verify the landing page, sample-report link, tests, and preview build.

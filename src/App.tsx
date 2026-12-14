@@ -25,6 +25,7 @@ import ShareableLink from "./pages/advisor/ShareableLink.tsx";
 import AdvisorProfileSettings from "./pages/advisor/AdvisorProfileSettings.tsx";
 import AdvisorStudentReport from "./pages/advisor/AdvisorStudentReport.tsx";
 import DemoStudentReport from "./pages/advisor/DemoStudentReport.tsx";
+import SampleReport from "./pages/SampleReport.tsx";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,7 @@ const App = () => (
             <Route path="/post-auth" element={<PostAuthRouter />} />
             <Route path="/intake" element={<IntakePage />} />
             <Route path="/report" element={<ReportPage />} />
+            <Route path="/sample-report" element={<SampleReport />} />
             {/* Advisor flow */}
             <Route path="/advisor-register" element={<AdvisorRegister />} />
             <Route path="/advisor-register/details" element={<AdvisorRegisterDetails />} />

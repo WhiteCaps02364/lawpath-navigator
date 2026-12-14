@@ -28,7 +28,7 @@ const cards = [
   },
   {
     title: 'Your Meeting Agenda — Shared With Every Student',
-    body: 'The engine generates 4–5 meeting agenda items for every student based on their specific report flags. The student and you see the same agenda in the same report — only your Advisor Notes are private.',
+    body: 'The engine generates 4–5 meeting agenda items for every student based on their specific report flags. The student and you see the same agenda in the same report.',
     tip: "You don't have to follow the agenda exactly — but it's a useful starting point that ensures you address the highest-priority items first. Most advising meetings run short on time; the agenda helps you spend it well.",
   },
 ];

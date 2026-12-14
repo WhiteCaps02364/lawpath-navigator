@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ScoringResult, StudentData } from '@/types/intake';
 import { ResultsView } from '@/components/results/ResultsView';
-import { AdvisorNotes } from '@/components/advisor/AdvisorNotes';
 
 export default function AdvisorStudentReport() {
   const { id } = useParams();
@@ -35,7 +34,6 @@ export default function AdvisorStudentReport() {
         <ArrowLeft className="w-4 h-4" /> Back to students
       </button>
       <ResultsView results={r} studentData={sd} onStartOver={() => navigate('/advisor-dashboard')} />
-      <AdvisorNotes />
     </div>
   );
 }

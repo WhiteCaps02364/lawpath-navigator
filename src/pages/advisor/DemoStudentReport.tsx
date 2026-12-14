@@ -5,7 +5,6 @@ import { getDemoStudent, DemoStudent } from '@/data/demoStudents';
 import { StudentData } from '@/types/intake';
 import { calculateScores } from '@/lib/scoringEngine';
 import { ResultsView } from '@/components/results/ResultsView';
-import { AdvisorNotes } from '@/components/advisor/AdvisorNotes';
 
 // Illustrative intake for a demo student, so the demo uses the same shared report as real students.
 function demoIntake(s: DemoStudent): StudentData {
@@ -58,7 +57,6 @@ export default function DemoStudentReport() {
         Demo report for <strong>{s.name}</strong>. This data is illustrative and is not stored.
       </div>
       <ResultsView results={results} studentData={data} onStartOver={() => navigate('/advisor-dashboard/demo')} />
-      <AdvisorNotes />
     </div>
   );
 }
